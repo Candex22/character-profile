@@ -6,37 +6,49 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Copipedia</title>
     <link rel="shortcut icon" href="/favicon.ico" />
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=menu3">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#1a1a2e">
+    <meta name="theme-color" content="#261c3c">
 </head>
 
 <body>
-    <span id="user-info" class="hidden infouser"></span>
+    <header class="library-bar">
+        <div class="library-bar-inner">
+            <button class="wordmark" id="my-library-btn" type="button" aria-label="Copipedia · Volver a mi biblioteca" title="Volver a mi biblioteca">
+                <svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6">
+                    <path d="M20 33C16 29 9 28 3 29V10L7 11M20 33C24 29 31 28 37 29V10L33 11"/>
+                    <path d="M20 32C17 27 12 25 7 24V6Q14 7 20 14Q26 7 33 6V24Q25 25 20 32ZM20 14V32"/>
+                    <path d="M20 1L21.5 5 25 6 21.5 7.5 20 11 18.5 7.5 15 6 18.5 5Z" fill="currentColor" stroke="none"/>
+                </svg>Copipedia
+            </button>
+            <button id="library-toggle" type="button" aria-label="Menú principal" aria-controls="library-nav" aria-expanded="false" hidden>
+                <span></span><span></span><span></span>
+            </button>
+            <nav id="library-nav" aria-label="Principal" hidden>
+                <button type="button" id="public-libraries-btn" class="hidden">Bibliotecas públicas</button>
+                <button type="button" id="cp-roles" class="hidden">Gestionar roles</button>
+                <button type="button" id="logout-btn" class="hidden">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M10 4H4V20H10M9 12H21M16 7L21 12 16 17"/></svg>
+                    Cerrar sesión
+                </button>
+            </nav>
+        </div>
+    </header>
     <div class="app-container">
-        <header>
-            <div class="user-controls">
-                <div id="library-owner-info" class="library-title">Mi biblioteca de personajes</div>
-                <button id="logout-btn" class="action-button hidden test">
-                    <i class="fas fa-sign-out-alt"></i> Cerrar sesión
-                </button>
-                <button id="public-libraries-btn" class="action-button hidden">
-                    <i class="fas fa-users"></i> Bibliotecas públicas
-                </button>
-                <button id="add-folder-btn" class="action-button">
-                    <i class="fas fa-folder-plus"></i> Nueva Carpeta
-                </button>
-                <button id="add-character-btn" class="action-button">
-                    <i class="fas fa-plus"></i> Nuevo Personaje
-                </button>
-            </div>
-        </header>
-
         <main>
+            <h1 id="library-owner-info" aria-live="polite" hidden></h1>
+            <div class="library-actions" role="group" aria-label="Crear en esta carpeta" hidden>
+                    <button id="add-folder-btn" type="button" class="hidden">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 6Q2 4 4 4H10L13 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18ZM9 14H15M12 11V17"/></svg>Nueva carpeta
+                    </button>
+                    <button id="add-character-btn" type="button" class="hidden">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12H20M12 4V20"/></svg>Nuevo personaje
+                    </button>
+            </div>
             <div id="folder-breadcrumb" class="folder-breadcrumb hidden">
                 <button id="back-to-root-btn" class="breadcrumb-link">
-                    <i class="fas fa-arrow-left"></i> Mi biblioteca
+                    <i class="fas fa-arrow-left"></i> Volver al inicio
                 </button>
                 <span id="folder-breadcrumb-trail"></span>
             </div>
@@ -53,10 +65,10 @@
                 <!-- Contenido del libro -->
                 <div class="book">
                     <div class="book-controls">
-                        <button id="close-book" class="book-control"><i class="fas fa-times"></i></button>
-                        <button id="edit-character" class="book-control"><i class="fas fa-edit"></i></button>
-                        <button id="save-character" class="book-control hidden"><i class="fas fa-save"></i></button>
-                        <button id="delete-character" class="book-control"><i class="fas fa-trash"></i></button>
+                        <button id="close-book" aria-label="Cerrar ficha" title="Cerrar ficha" class="book-control"><i class="fas fa-times"></i></button>
+                        <button id="edit-character" aria-label="Editar" title="Editar" class="book-control"><i class="fas fa-edit"></i></button>
+                        <button id="save-character" aria-label="Guardar" title="Guardar" class="book-control hidden"><i class="fas fa-save"></i></button>
+                        <button id="delete-character" aria-label="Eliminar personaje" title="Eliminar personaje" class="book-control"><i class="fas fa-trash"></i></button>
                     </div>
 
                     <div class="book-page-container">
@@ -215,7 +227,6 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 2: Personalidad (Nueva estructura) -->
@@ -385,7 +396,6 @@
                                 </div>
 
                             </div>
-                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 3: Rasgos de Personalidad (Sliders) -->
@@ -505,7 +515,6 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 4: Vínculos Familiares -->
@@ -551,7 +560,6 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 5: Habilidades -->
@@ -777,7 +785,6 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 6: Habilidades Únicas -->
@@ -797,7 +804,6 @@
                                     <!-- Las tarjetas de habilidades se generan dinámicamente aquí -->
                                 </div>
                             </div>
-                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 7: Historia del personaje -->
@@ -810,7 +816,6 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 8: Galería de imágenes -->
@@ -827,13 +832,15 @@
                                 </button>
                                 <input type="file" id="gallery-image-upload" accept="image/*" class="hidden">
                             </div>
-                            <div class="page-number"></div>
                         </div>
                     </div>
 
                     <div class="book-navigation">
                         <button id="prev-page" class="nav-button"><i class="fas fa-chevron-left"></i></button>
-                        <span id="page-indicator"></span>
+                        <div class="cp-nav"><span id="page-indicator"></span>
+                            <button type="button" id="cp-config" hidden>Privacidad</button>
+                            <button type="button" id="cp-preview" hidden>Ver como</button>
+                            <span id="cp-status"></span></div>
                         <button id="next-page" class="nav-button"><i class="fas fa-chevron-right"></i></button>
                     </div>
                 </div>
@@ -1038,15 +1045,17 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="src/supabase-config.js"></script>
     <script src="src/globals.js"></script>
-    <script src="src/auth.js"></script>
+    <script src="src/auth.js?v=menu3"></script>
     <script src="src/ui.js"></script>
-    <script src="src/book.js"></script>
+    <script src="src/book.js?v=menu3"></script>
     <script src="src/gallery.js"></script>
     <script src="src/family-bonds.js"></script>
     <script src="src/characters.js"></script>
     <script src="src/folders.js"></script>
     <script src="src/skills.js"></script>
     <script src="src/unique-skills.js"></script>
+    <dialog id="cp-dialog"></dialog>
+    <script src="src/privacy.js?v=menu3"></script>
     <script src="src/main.js"></script>
 </body>
 

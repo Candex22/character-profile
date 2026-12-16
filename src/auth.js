@@ -1,4 +1,4 @@
-let loginDialog, loginForm, logoutBtn, userInfoDisplay, publicLibrariesBtn;
+let loginDialog, loginForm, logoutBtn, publicLibrariesBtn;
 
 // Estado de autenticación
 let currentUser = null;
@@ -11,7 +11,6 @@ document.addEventListener('DOMContentLoaded', () => {
     loginDialog = document.getElementById('login-dialog');
     loginForm = document.getElementById('login-form');
     logoutBtn = document.getElementById('logout-btn');
-    userInfoDisplay = document.getElementById('user-info');
     publicLibrariesBtn = document.getElementById('public-libraries-btn');
 
     // Verificar si Supabase ya está inicializado
@@ -87,6 +86,7 @@ function setupAuthEventListeners() {
 
     // Botón de cerrar sesión
     logoutBtn.addEventListener('click', async () => {
+        cpDialog.close();
         await supabaseClient.auth.signOut();
         currentUser = null;
         viewingUserId = null;
@@ -194,10 +194,10 @@ async function setAuthenticatedUser(user) {
 
 // Actualizar la interfaz según el estado de autenticación
 function updateUIForAuthState() {
+    refreshLibraryMenu();
+    cpRefreshRole();
     if (currentUser) {
         // Usuario logueado
-        userInfoDisplay.textContent = `Hola, ${currentUser.username || currentUser.email}!`;
-        userInfoDisplay.classList.remove('hidden');
         logoutBtn.classList.remove('hidden');
         publicLibrariesBtn.classList.remove('hidden');
 
@@ -206,15 +206,13 @@ function updateUIForAuthState() {
         addCharacterBtn.classList.toggle('hidden', !isOwnLibrary);
         addFolderBtn.classList.toggle('hidden', !isOwnLibrary);
 
-        // Actualizar el título de la biblioteca dependiendo de si es propia o ajena
-        if (isOwnLibrary) {
-            document.getElementById('library-owner-info').textContent = 'Mi biblioteca de personajes';
-        } else {
-            document.getElementById('library-owner-info').textContent = `Biblioteca de ${viewingUsername || 'otro usuario'}`;
-        }
+        const heading = document.getElementById('library-owner-info');
+        heading.textContent = isOwnLibrary ? '' : 'Biblioteca de ' + (viewingUsername || 'otro usuario');
+        heading.hidden = isOwnLibrary;
+        document.querySelector('.library-actions').hidden = !isOwnLibrary;
     } else {
-        // Usuario no logueado
-        userInfoDisplay.classList.add('hidden');
+        document.getElementById('library-owner-info').hidden = true;
+        document.querySelector('.library-actions').hidden = true;
         logoutBtn.classList.add('hidden');
         publicLibrariesBtn.classList.add('hidden');
         addCharacterBtn.classList.add('hidden');
@@ -259,7 +257,8 @@ async function showPublicLibraries() {
         });
 
         // Variable para almacenar los usuarios
-        let users = usersFromProfiles || [];
+        if (profilesError) throw profilesError;
+        const users = usersFromProfiles || [];
         console.log('Usuarios obtenidos:', users);
 
         // Crear diálogo para mostrar usuarios
@@ -272,21 +271,11 @@ async function showPublicLibraries() {
 
         // Añadir título con descripción mejorada y estado de DB
         dialogContent.innerHTML = `
-            <h2>Bibliotecas Disponibles</h2>
-            <p class="library-info">Todas las bibliotecas son públicas. Puedes ver cualquier biblioteca, pero solo editar la tuya.</p>
-            <div class="db-status ${users === usersFromProfiles ? 'success' : 'warning'}">
-                <i class="fas ${users === usersFromProfiles ? 'fa-database' : 'fa-exclamation-triangle'}"></i>
-                <span>${users === usersFromProfiles ? 'Usuarios cargados desde la base de datos' : 'Usando datos de demostración'}</span>
-            </div>
-            <div class="users-list">
-
-            </div>
+            <h2>Bibliotecas públicas</h2>
+            <p class="library-info">Elegí una biblioteca para consultar sus personajes.</p>
+            <div class="users-list"></div>
             <div class="dialog-buttons">
                 <button id="close-public-libraries" class="button secondary">Cerrar</button>
-                ${users !== usersFromProfiles ? `
-                <button id="setup-db-info" class="button primary">
-                    <i class="fas fa-info-circle"></i> Información de configuración
-                </button>` : ''}
             </div>
         `;
 
@@ -309,71 +298,6 @@ async function showPublicLibraries() {
         dialog.appendChild(dialogContent);
         document.body.appendChild(dialog);
 
-        // Añadir estilos para mejorar la visualización
-        const style = document.createElement('style');
-        style.textContent = `
-            .wider-dialog {
-                max-width: 600px;
-                width: 90%;
-            }
-            .library-info {
-                margin-bottom: 15px;
-                color: #666;
-            }
-            .db-status {
-                padding: 10px;
-                margin-bottom: 15px;
-                border-radius: 5px;
-                display: flex;
-                align-items: center;
-                gap: 10px;
-            }
-            .db-status.success {
-                background-color: rgba(0, 128, 0, 0.1);
-                color: green;
-            }
-            .db-status.warning {
-                background-color: rgba(255, 165, 0, 0.1);
-                color: orange;
-            }
-            .users-list {
-                max-height: 300px;
-                overflow-y: auto;
-                margin-bottom: 20px;
-                border: 1px solid #eee;
-                border-radius: 5px;
-            }
-            .user-item {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding: 12px;
-                border-bottom: 1px solid #eee;
-            }
-            .user-item:last-child {
-                border-bottom: none;
-            }
-            .user-item.current-user {
-                background-color: rgba(var(--primary-color-rgb), 0.1);
-            }
-            .view-library-btn {
-                background-color: var(--primary-color);
-                color: white;
-                border: none;
-                padding: 6px 12px;
-                border-radius: 4px;
-                cursor: pointer;
-                transition: background-color 0.2s;
-            }
-            .view-library-btn:hover {
-                background-color: var(--primary-color-dark, #005fa3);
-            }
-            #setup-db-info {
-                margin-left: 10px;
-            }
-        `;
-        document.head.appendChild(style);
-
         // Configurar eventos
         document.querySelectorAll('.view-library-btn').forEach(btn => {
             btn.addEventListener('click', async () => {
@@ -389,7 +313,6 @@ async function showPublicLibraries() {
                 await loadCharacters();
                 updateUIForAuthState();
                 dialog.remove();
-                style.remove();
 
                 showNotification(`Viendo la biblioteca de ${username || 'otro usuario'}`);
             });
@@ -397,14 +320,10 @@ async function showPublicLibraries() {
 
         document.getElementById('close-public-libraries').addEventListener('click', () => {
             dialog.remove();
-            style.remove();
         });
 
-
-
-
     } catch (error){
-        console.error('Error inesperado al mostrar bibliotecas:', error);
+        showNotification('No se pudieron cargar las bibliotecas.', 'error');
     }
 }
 
@@ -418,3 +337,46 @@ function loadMyLibrary() {
         showNotification('Cargando tu biblioteca');
     }
 }
+// El menú conserva los mismos controles en escritorio y en pantallas pequeñas.
+const libraryToggle = document.getElementById('library-toggle');
+const libraryNav = document.getElementById('library-nav');
+const myLibraryBtn = document.getElementById('my-library-btn');
+const narrowNav = window.matchMedia('(max-width: 920px)');
+
+function setLibraryMenu(open = false) {
+    const expanded = Boolean(currentUser && narrowNav.matches && open);
+    libraryToggle.hidden = !currentUser || !narrowNav.matches;
+    libraryToggle.setAttribute('aria-expanded',String(expanded));
+    libraryNav.hidden = !currentUser || (narrowNav.matches && !expanded);
+}
+
+function refreshLibraryMenu() {
+    setLibraryMenu();
+    const mine = currentUser && viewingUserId === currentUser.id;
+    myLibraryBtn.setAttribute('aria-current',mine ? 'page' : 'false');
+    publicLibrariesBtn.setAttribute('aria-current',mine ? 'false' : 'page');
+}
+
+libraryToggle.addEventListener('click',()=>setLibraryMenu(libraryNav.hidden));
+narrowNav.addEventListener('change',()=>setLibraryMenu());
+myLibraryBtn.addEventListener('click',()=>{
+    if (!currentUser) return;
+    setLibraryMenu();
+    window.scrollTo(0,0);
+    if (viewingUserId !== currentUser.id) loadMyLibrary();
+    else openFolder(null);
+});
+libraryNav.addEventListener('click',e=>{
+    if (e.target.closest('button')) setLibraryMenu();
+});
+document.addEventListener('keydown',e=>{
+    if (e.key === 'Escape' && libraryToggle.getAttribute('aria-expanded') === 'true') {
+        setLibraryMenu();
+        libraryToggle.focus();
+    }
+});
+function dismissLibraryMenu(e) {
+    if (narrowNav.matches && !libraryNav.hidden && !e.target.closest('.library-bar')) setLibraryMenu();
+}
+document.addEventListener('pointerdown',dismissLibraryMenu);
+document.addEventListener('focusin',dismissLibraryMenu);

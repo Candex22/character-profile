@@ -7,14 +7,11 @@ async function populateBondLinkedCharacterOptions() {
     select.innerHTML = '<option value="">Ninguno (solo texto)</option>';
 
     try {
-        const { data, error } = await supabaseClient
-            .from('characters')
-            .select('id, name, user_id')
-            .neq('id', currentCharacterId);
+        const { data, error } = await cpRead('links');
 
         if (error) throw error;
 
-        allLinkableCharacters = data || [];
+        allLinkableCharacters = (data || []).filter(c => c.id !== currentCharacterId);
     } catch (error) {
         console.error('Error al cargar personajes para vincular:', error);
         allLinkableCharacters = [];
@@ -117,20 +114,10 @@ async function addNewFamilyBond(e) {
 
 async function addReciprocalFamilyBond(bond, sourceCharacter, reverseRelationship) {
     const targetCharacterId = bond.linkedCharacterId;
-    const reciprocalBond = {
-        id: crypto.randomUUID(),
-        pairId: bond.pairId,
-        name: sourceCharacter.name,
-        relationship: reverseRelationship,
-        linkedCharacterId: sourceCharacter.id,
-        metrics: { affinity: 5, trust: 5, admiration: 5, influence: 5, dependence: 5 },
-        notes: ''
-    };
-
     try {
-        const { error } = await supabaseClient.rpc('add_reciprocal_family_bond', {
-            target_character_id: targetCharacterId,
-            new_bond: reciprocalBond
+        const { error } = await supabaseClient.rpc('cp_pair', {
+            p_source: String(sourceCharacter.id), p_target: String(targetCharacterId),
+            p_pair: bond.pairId, p_label: reverseRelationship
         });
 
         if (error) throw error;
@@ -140,7 +127,7 @@ async function addReciprocalFamilyBond(bond, sourceCharacter, reverseRelationshi
         console.error('Error al reflejar el vínculo en el otro personaje:', error);
         showNotification(
             'El vínculo se guardó, pero no se pudo reflejar automáticamente en el otro personaje. ' +
-            'Puede que falte crear la función add_reciprocal_family_bond en Supabase.',
+            'Revisá los permisos de ambas fichas y la función cp_pair.',
             'error'
         );
         return false;

@@ -5,8 +5,6 @@ function showPage(pageNumber) {
     if (pageNumber < 1 || pageNumber > pages.length) return;
     pages.forEach((page, index) => {
         page.classList.toggle('active', index + 1 === pageNumber);
-        const number = page.querySelector('.page-number');
-        if (number) number.textContent = index + 1;
     });
     currentPage = pageNumber;
     pageIndicator.textContent = `Página ${currentPage} de ${pages.length}`;
@@ -33,8 +31,11 @@ let navigationVersion = 0;
 const pendingReverseBonds = new Map();
 
 function canEdit(character) {
-    return !!currentUser && viewingUserId === currentUser.id &&
-        character?.user_id === currentUser.id && characters.some(c => c.id === character.id && c.user_id === currentUser.id);
+    // La lista puede estar recargándose. La propiedad viene de la fila autenticada.
+    return !!currentUser?.id && viewingUserId === currentUser.id &&
+        character?.user_id === currentUser.id && character.id != null &&
+        !character.cp_preview && !character.cp_hidden &&
+        !Object.hasOwn(character, 'cp_blocked') && !Object.hasOwn(character, 'cp_marked');
 }
 
 function editableDraft() {
@@ -75,6 +76,7 @@ function openBook(characterId, linked = null) {
 function closeBook() {
     if (!canLeaveBook()) return;
     resetBookState();
+    cpDialog.close();
     bookContainer.classList.add('hidden');
     currentCharacterId = null;
     openedCharacter = null;
@@ -220,6 +222,7 @@ function setEditMode(enabled) {
     renderGallery(character.gallery);
     renderFamilyBonds(character.family_bonds);
     renderUniqueSkills(character.unique_skills);
+    cpPaint(character);
 }
 
 window.addEventListener('beforeunload', event => {

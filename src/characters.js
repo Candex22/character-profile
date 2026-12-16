@@ -4,11 +4,13 @@ async function loadCharacters() {
     try {
         const owner = viewingUserId;
         if (!owner) return;
+        characters = [];
+        renderCharacterCircles();
 
-        const { data, error } = await supabaseClient
-            .from('characters')
-            .select('id,user_id,name,folder_id,order_index')
-            .eq('user_id', owner);
+        const { data, error } = owner === currentUser?.id
+            ? await supabaseClient.from('characters')
+                .select('id,user_id,name,folder_id,order_index').eq('user_id',owner)
+            : await cpRead('list', owner);
         if (owner !== viewingUserId) return;
 
         if (error) throw error;
@@ -27,11 +29,19 @@ async function loadCharacterDetails(characterId, owner = null) {
     const version = ++navigationVersion;
     const library = viewingUserId;
     try {
-        let query = supabaseClient.from('characters').select('*').eq('id', characterId);
-        if (owner) query = query.eq('user_id', owner);
-        const { data, error } = await query.single();
+        const actor = currentUser?.id;
+        if (!actor) return;
+        const mine = owner === actor && library === actor;
+        const { data, error } = mine
+            ? await supabaseClient.from('characters').select('*')
+                .eq('id',characterId).eq('user_id',actor).single()
+            : await cpDetail(characterId,owner);
+        if (currentUser?.id !== actor) return;
         if (version !== navigationVersion || library !== viewingUserId) return;
         if (error || !data) throw error || new Error('Ficha no encontrada');
+        if (String(data.id) !== String(characterId) || !data.user_id ||
+            (owner != null && data.user_id !== owner)) throw Error('La ficha no coincide con la biblioteca.');
+        if (data.cp_hidden) return showNotification('Ficha clasificada');
         openBook(characterId, data);
     } catch (error) {
         if (version === navigationVersion && library === viewingUserId) {

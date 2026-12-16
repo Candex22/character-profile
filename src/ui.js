@@ -167,8 +167,7 @@ async function loadPortraits(images) {
         const batch = ids.slice(start, start + 12).filter(id => waiting.get(id).img.isConnected);
         if (!batch.length) continue;
         try {
-            const { data, error } = await supabaseClient.from('characters')
-                .select('id,image').eq('user_id', owner).in('id', batch);
+            const { data, error } = await cpRead('images', owner, batch);
             if (error) throw error;
             if (owner !== viewingUserId) return;
             for (const row of data) {
@@ -214,6 +213,13 @@ function renderCharacterCircles() {
         const circleImage = document.createElement('div');
         circleImage.className = 'circle-image';
 
+        if (character.cp_hidden) {
+            circle.classList.add('cp-mask');
+            circle.innerHTML = '<div class="circle-image"><i class="fas fa-user"></i></div><div class="circle-name">CLASIFICADO</div>';
+            characterCircleContainer.appendChild(circle);
+            return;
+        }
+
         const img = document.createElement('img');
         img.src = character.image || '/api/placeholder/150/150';
         img.alt = character.name;
@@ -224,7 +230,7 @@ function renderCharacterCircles() {
 
         const circleName = document.createElement('div');
         circleName.className = 'circle-name';
-        circleName.textContent = character.name;
+        circleName.textContent = (character.cp_restricted ? '🔒 ' : '') + character.name;
 
         circleImage.appendChild(img);
         circle.appendChild(circleImage);

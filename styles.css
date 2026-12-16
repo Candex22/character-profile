@@ -35,19 +35,6 @@ body {
     padding: 20px;
 }
 
-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 40px;
-    padding-bottom: 15px;
-    border-bottom: 2px solid var(--primary-light);
-}
-
-header h1 {
-    color: var(--primary-dark);
-}
-
 /* Lightbox para imágenes */
 .lightbox {
     display: none;
@@ -469,18 +456,6 @@ header h1 {
     margin: 0 auto;
 }
 
-.infouser{
-    font-size: larger;
-    margin-left:1.2rem;
-}
-
-.page-number {
-    position: absolute;
-    bottom: 15px;
-    right: 20px;
-    color: var(--primary-color);
-    font-weight: bold;
-}
 
 .book-navigation {
     display: flex;
@@ -1167,22 +1142,6 @@ header h1 {
     }
 }
 
-.user-controls {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-#user-info {
-    font-weight: bold;
-    color: var(--primary-dark);
-}
-
-.library-title {
-    font-size: 1.5rem;
-    color: var(--primary-dark);
-}
-
 /* Estilos para listado de bibliotecas públicas */
 .users-list {
     max-height: 300px;
@@ -1227,16 +1186,6 @@ header h1 {
 
 /* Responsive adjustments for smaller screens */
 @media (max-width: 600px) {
-    header {
-        flex-direction: column;
-        gap: 10px;
-        text-align: center;
-    }
-
-    header h1 {
-        font-size: 1.5rem;
-    }
-
     .action-button {
         width: 100%;
         justify-content: center;
@@ -1290,11 +1239,6 @@ header h1 {
         font-size: 0.8rem;
     }
 
-    .page-number {
-        bottom: 8px;
-        right: 8px;
-        font-size: 0.7rem;
-    }
 
     .book-navigation {
         padding: 8px 10px;
@@ -1415,20 +1359,6 @@ header h1 {
         font-size: 0.9rem;
     }
 
-    .user-controls {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 8px;
-    }
-
-    #user-info {
-        font-size: 0.9rem;
-    }
-
-    .library-title {
-        font-size: 1.1rem;
-    }
-
     .users-list {
         max-height: 200px;
         margin: 15px 0;
@@ -1512,16 +1442,6 @@ header h1 {
 
 /* Adjustments for tablets */
 @media (min-width: 601px) and (max-width: 1024px) {
-    header {
-        flex-direction: row;
-        text-align: left;
-        gap: 20px;
-    }
-
-    header h1 {
-        font-size: 2rem;
-    }
-
     .action-button {
         font-size: 1rem;
         padding: 10px 20px;
@@ -1568,11 +1488,6 @@ header h1 {
         font-size: 0.9rem;
     }
 
-    .page-number {
-        bottom: 10px;
-        right: 10px;
-        font-size: 0.8rem;
-    }
 
     .book-navigation {
         padding: 10px 15px;
@@ -1693,20 +1608,6 @@ header h1 {
     .button {
         padding: 10px 20px;
         font-size: 1rem;
-    }
-
-    .user-controls {
-        flex-direction: row;
-        align-items: center;
-        gap: 15px;
-    }
-
-    #user-info {
-        font-size: 1rem;
-    }
-
-    .library-title {
-        font-size: 1.3rem;
     }
 
     .users-list {
@@ -2321,4 +2222,210 @@ select.skill-select:focus {
     content: attr(data-placeholder);
     opacity: .65;
     pointer-events: none;
+}
+
+/* Visibilidad por categoría */
+.cp-conceal, .cp-nav [hidden] { display:none !important; }
+.cp-locked { margin:16px auto; padding:24px; text-align:center; color:#57387f;
+    border:1px dashed #9573ba; border-radius:10px; background:#f4edf9; font-weight:600; }
+.cp-mask { cursor:default; }
+.cp-mask .circle-image { background:#544760; color:#d9cce9; font-size:40px;
+    display:grid; place-items:center; }
+.cp-nav, .cp-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; }
+.cp-nav { font-size:14px; min-width:0; }
+.cp-label, .cp-nav button, #cp-dialog button, #cp-dialog select {
+    background:#fff; color:#56377b; border:1px solid #c3aedb; border-radius:8px;
+    padding:7px 11px; cursor:pointer; font-size:14px; max-width:100%; }
+.cp-label { margin-left:10px; font-size:12px; vertical-align:middle; display:inline-block; }
+span.cp-label { cursor:default; }
+#cp-dialog { margin:auto; width:min(540px,94vw); max-height:85vh; padding:22px;
+    border:0; border-radius:18px; background:#fbf8ff; color:#362844; overflow:auto; }
+#cp-dialog::backdrop { background:#241632ac; }
+#cp-dialog .cp-row { justify-content:space-between; padding:10px 0; border-bottom:1px solid #e5d9ef; }
+#cp-dialog p, #cp-dialog label { display:block; margin:12px 0; line-height:1.45; }
+#cp-dialog > button, #cp-dialog > select { width:100%; margin:6px 0; padding:10px; }
+#cp-dialog button:hover, button.cp-label:hover { background:#ecdef9; }
+#cp-status:empty { display:none; }
+@media(max-width:600px) {
+ .cp-nav { font-size:12px; gap:4px; }
+ .cp-nav button { padding:5px; font-size:12px; }
+ .book-navigation { height:auto; flex-shrink:0; padding:6px; }
+ .book-navigation > button { flex-shrink:0; }
+}
+
+/* Navegación y biblioteca */
+body {
+    margin:0;
+    min-height:100vh;
+    background:radial-gradient(ellipse at 50% 0%,#514066 0,transparent 65%),#382c46;
+}
+.library-bar {
+    position:sticky;
+    top:0;
+    z-index:30;
+    padding:0 clamp(12px,1.7vw,28px);
+    margin:0;
+    display:block;
+    background:#261c3c;
+    color:#fff9ee;
+    border:0;
+    border-bottom:1px solid #e4cff124;
+    box-shadow:0 3px 22px #130c262e;
+}
+.library-bar-inner,#library-nav,.library-actions,.wordmark,
+.library-actions button,#library-nav button {
+    display:flex;
+    align-items:center;
+}
+.app-container {max-width:1320px;margin-inline:auto}
+.library-bar-inner {min-height:76px;gap:clamp(24px,4vw,64px)}
+.wordmark {background:transparent;border:0;color:inherit;cursor:pointer;gap:9px;font:30px Georgia,serif;letter-spacing:-1px}
+.wordmark svg {color:#f1d5a1}
+.library-bar [hidden],.library-actions[hidden] {display:none!important}
+#library-nav {gap:4px;flex:1}
+#library-nav button,#library-toggle,.library-actions button {
+    cursor:pointer;border:1px solid transparent;border-radius:10px;
+    padding:11px 15px;gap:9px;font-size:15px;font-weight:550;
+    transition:background .16s,color .16s,border-color .16s;
+}
+#library-nav button,#library-toggle {background:none;color:#d6cde4}
+#library-nav button:hover,#library-toggle:hover {background:#ffffff10;color:white}
+#library-nav [aria-current="page"] {background:#4a3865;color:#fff}
+#library-nav #logout-btn {margin-left:auto;color:#cfc4de;font-size:14px}
+#library-nav #logout-btn:hover {color:#ffdcda;background:#ffc1c110}
+#library-toggle {margin-left:auto;width:44px;height:44px;padding:10px}
+#library-toggle span {display:block;background:currentColor;height:2px;border-radius:4px;margin:5px 0}
+#library-toggle[aria-expanded=true] span:first-child {transform:translateY(7px) rotate(45deg)}
+#library-toggle[aria-expanded=true] span:nth-child(2) {opacity:0}
+#library-toggle[aria-expanded=true] span:last-child {transform:translateY(-7px) rotate(-45deg)}
+.app-container {padding:clamp(24px,3vw,42px) clamp(16px,4vw,56px) calc(120px + env(safe-area-inset-bottom))}
+#library-owner-info {margin:0 0 24px;font:normal clamp(29px,3vw,38px)/1.16 Georgia,serif;color:#fff8ee;letter-spacing:-.7px;overflow-wrap:anywhere}
+/* Acciones al alcance del pulgar, por debajo de los diálogos y del libro. */
+.library-actions {
+    position:fixed;
+    z-index:20;
+    right:clamp(16px,2.5vw,42px);
+    bottom:calc(22px + env(safe-area-inset-bottom));
+    background:#281d3df7;
+    border:1px solid #bfa0e454;
+    border-radius:22px;
+    padding:7px;
+    gap:6px;
+    box-shadow:0 12px 32px #120a2470,0 2px 6px #120a2438;
+}
+.library-actions button {border-radius:15px;white-space:nowrap}
+html {scroll-padding:90px 0 calc(112px + env(safe-area-inset-bottom))}
+.library-actions + .folder-breadcrumb.hidden + .folder-container:empty + .character-circle-container {margin-top:8px}
+@media(max-width:600px){
+    .library-actions {
+        right:50%;
+        transform:translateX(50%);
+        bottom:calc(12px + env(safe-area-inset-bottom));
+        width:min(390px,calc(100% - 20px));
+        padding:6px;
+    }
+}
+.library-actions button {justify-content:center;min-height:44px}
+#add-folder-btn {color:#f2e7ff;background:#f7e5ff08;border-color:#c8ade15e}
+#add-folder-btn:hover {background:#e7d4ff18;border-color:#cbb1ee}
+#add-character-btn {background:#dbc1ff;color:#301d49;box-shadow:0 3px 10px #130b241a}
+#add-character-btn:hover {background:#ead9ff}
+.library-bar button:focus-visible,.library-actions button:focus-visible,.book button:focus-visible,#cp-dialog :focus-visible {
+    outline:3px solid #e9ba6c;outline-offset:3px
+}
+.folder-container {gap:16px;margin:0 0 24px}
+.folder-container:empty {margin:0}
+.folder-card {
+    background:#f1eafa;border:1px solid #ffffff80;box-shadow:0 6px 14px #1b102520;
+    border-radius:15px;padding:20px 10px 16px
+}
+.folder-card .folder-icon {color:#7754ad}
+.folder-actions {top:4px;right:4px}
+.folder-action-btn,.circle-move-btn {background:#513578}
+.folder-action-btn:hover,.circle-move-btn:hover {background:#392255}
+.character-circle-container {gap:34px 30px}
+.circle-image {border:3px solid #dec6fa;box-shadow:0 0 0 4px #d4b4ff20,0 9px 22px #1c0c3280;background:#493760}
+.character-circle:hover .circle-image {box-shadow:0 0 0 4px #d6b4ff4a,0 10px 25px #1c0c3280}
+.character-circle .circle-name {margin-top:13px;color:#fff7ef;font:19px/1.3 Georgia,serif;background:none;padding:2px}
+.folder-breadcrumb,.breadcrumb-link,.breadcrumb-separator {color:#e0ccfb}
+#public-libraries-dialog .dialog {width:min(94vw,540px)}
+#public-libraries-dialog .library-info {color:#655778;text-align:center;line-height:1.5}
+#public-libraries-dialog .user-name {color:#503477;overflow-wrap:anywhere}
+#public-libraries-dialog .user-item {gap:10px;border-bottom-color:#ded4ea}
+#public-libraries-dialog .current-user {background:#efe6fc;border-radius:10px}
+#public-libraries-dialog .view-library-btn {flex-shrink:0;padding:8px 12px;border-radius:8px}
+.dialog,#cp-dialog {background:#faf7ff;border:1px solid #e5daef;border-radius:19px;box-shadow:0 18px 60px #170e3050}
+.dialog h2,#cp-dialog h2 {font:normal 26px Georgia,serif;color:#392551}
+#cp-dialog {padding:clamp(16px,4vw,28px);color:#49365f}
+#cp-dialog::backdrop {background:#19112cd1;backdrop-filter:blur(4px)}
+#cp-dialog .cp-row {padding:13px 0;gap:10px}
+#cp-dialog .cp-row:first-child {padding:0 0 17px;margin-bottom:12px}
+#cp-dialog .cp-row strong {overflow-wrap:anywhere;flex:1;min-width:90px}
+#cp-dialog .cp-row small:empty {display:none}
+#cp-dialog p {font-size:14px;line-height:1.55;color:#655576}
+#cp-dialog select,#cp-dialog button {border-radius:10px;border-color:#ddd0eb;min-height:40px}
+#cp-dialog select {color:#442a65}
+#cp-dialog label {padding:10px;border-radius:10px;background:#f1ebf9;margin:6px 0}
+#cp-dialog input {accent-color:#68459f}
+#cp-dialog .cp-close {background:transparent;color:#684995;border:none}
+#cp-dialog .cp-primary,#cp-dialog .cp-row:not(:first-child) button {
+    background:#644397;color:white;font-weight:600;border:0
+}
+#cp-dialog .cp-primary:hover,#cp-dialog .cp-row:not(:first-child) button:hover {background:#4c3078}
+.book {border-radius:18px;overflow:hidden;background:#f9f6fc}
+.book .book-page {background:#f9f6fc}
+.book .book-controls {background:#f9f6fc;position:relative;top:auto;right:auto;justify-content:flex-end;padding:10px 18px;gap:9px;border-bottom:1px solid #e7dff0}
+.book .book-control {background:#ede6f7;color:#604389;border-radius:10px;min-width:36px;min-height:36px}
+.book .book-control:hover {background:#dfd1f0}
+.book #close-book {order:4}
+.book #delete-character {color:#944466;margin-right:auto;order:-1}
+.book #save-character {background:#61469b;color:white}
+.book #save-character,.book #edit-character {width:auto;padding:0 12px;gap:7px;font-size:14px}
+.book #save-character:after,.book #edit-character:after {content:attr(aria-label)}
+.book-navigation {background:#eee8f6;border-top:1px solid #dfd6ed;padding:12px 18px;flex-shrink:0}
+.book-navigation .nav-button {background:#60418f}
+.book-navigation .nav-button:disabled {opacity:.38}
+.cp-nav #page-indicator {color:#58456c;font-weight:600}
+.cp-nav button {background:#fff;border-color:#d8c9e5;border-radius:10px;font-weight:600;padding:9px 14px}
+.cp-nav button:hover,button.cp-label:hover {background:#e5d8f5}
+.cp-label {display:inline-flex;align-items:center;gap:5px;border:1px solid #decfed;border-radius:20px;font-size:12px;font-weight:600;padding:5px 10px;background:#ede5f9;color:#5f3b8a}
+.cp-label:before,#cp-config:before,.cp-locked:before {font-family:'Font Awesome 6 Free';font-weight:900;content:"\f023";font-size:11px}
+.cp-label[data-access=public] {color:#695980;background:#f6f3fb}
+.cp-label[data-access=public]:before {content:"\f09c"}
+#cp-config:before,.cp-locked:before {margin-right:7px}
+.cp-locked {background:repeating-linear-gradient(-45deg,#f2edf7 0 6px,#ede6f3 6px 8px);font-size:14px;letter-spacing:.5px}
+@media(max-width:920px){
+    .library-bar-inner {min-height:64px;gap:0}
+    .wordmark {font-size:26px}
+    .wordmark svg {width:32px}
+    #library-nav {
+        display:flex;position:absolute;right:clamp(14px,4vw,42px);top:calc(100% + 6px);
+        flex-direction:column;align-items:stretch;gap:4px;padding:10px;width:min(320px,92vw);
+        max-height:calc(100dvh - 88px);overflow:auto;border-radius:15px;
+        background:#302344;border:1px solid #584469;box-shadow:0 15px 35px #160d2b66
+    }
+    #library-nav button {padding:13px;min-height:45px;text-align:left}
+    #library-nav #logout-btn {margin:4px 0 0;border-top:1px solid #6d577b66;border-radius:0 0 9px 9px}
+}
+@media(hover:none){
+    .folder-actions,.circle-move-btn {opacity:1}
+    .folder-action-btn,.circle-move-btn {width:30px;height:30px}
+    .folder-card {padding-top:32px}
+}
+@media(max-width:600px){
+    .library-actions button {flex:1;min-width:0;white-space:nowrap;font-size:13px;padding:9px 4px;gap:5px}
+    .library-actions button svg {width:15px}
+    .character-circle-container {gap:24px 16px;margin:26px 0}
+    .character-circle .circle-name {font-size:17px}
+    .book .book-controls {padding:7px 10px}
+    .book-navigation {padding:8px;gap:5px}
+    .cp-nav {gap:5px}
+    .cp-nav #page-indicator {flex-basis:100%;text-align:center;font-size:12px}
+    .cp-nav button {padding:7px;font-size:12px}
+    .cp-label {margin:4px 0 4px 6px}
+    #cp-dialog .cp-row {gap:6px}
+}
+@media(max-width:355px){
+    .library-actions button svg {display:none}
+    .cp-nav button {padding:6px}
 }
