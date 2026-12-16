@@ -5,9 +5,7 @@ function populateUniqueSkillParentOptions() {
     select.innerHTML = '<option value="">Ninguna (habilidad primaria)</option>';
 
     const character = editableDraft();
-    const skills = character && character.unique_skills
-        ? (typeof character.unique_skills === 'string' ? JSON.parse(character.unique_skills) : character.unique_skills)
-        : [];
+    const skills = character?.unique_skills ?? [];
 
     skills.forEach(skill => {
         const option = document.createElement('option');
@@ -122,6 +120,7 @@ function buildUniqueSkillCard(skill, allSkills) {
     imageWrapper.className = 'unique-skill-image-wrapper';
     const image = document.createElement('img');
     image.className = 'unique-skill-image';
+    image.loading = 'lazy';
     image.src = skill.image || '/api/placeholder/100/100';
     image.alt = skill.name;
     imageWrapper.appendChild(image);

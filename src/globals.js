@@ -2,7 +2,6 @@
 let characters = [];
 let currentCharacterId = null;
 let currentPage = 1;
-const totalPages = 8;
 let editMode = false;
 
 // Estado de carpetas
@@ -13,14 +12,6 @@ let characterIdToMove = null;
 // Elementos del DOM — Libro y navegación
 const characterCircleContainer = document.getElementById('character-circle-container');
 const bookContainer = document.getElementById('book-container');
-const page1 = document.getElementById('page-1');
-const page2 = document.getElementById('page-2');
-const page3 = document.getElementById('page-3');
-const page4 = document.getElementById('page-4');
-const page5 = document.getElementById('page-5');
-const page6 = document.getElementById('page-6');
-const page7 = document.getElementById('page-7');
-const page8 = document.getElementById('page-8');
 const pageIndicator = document.getElementById('page-indicator');
 const prevPageBtn = document.getElementById('prev-page');
 const nextPageBtn = document.getElementById('next-page');
@@ -39,13 +30,6 @@ const newCharacterImagePreview = document.getElementById('new-character-image-pr
 const characterImageUpload = document.getElementById('character-image-upload');
 const characterMainImage = document.getElementById('character-main-image');
 const imageUploadOverlay = document.querySelector('.image-upload-overlay');
-
-// Elementos del DOM — Relaciones
-const addRelationDialog = document.getElementById('add-relation-dialog');
-const newRelationForm = document.getElementById('new-relation-form');
-const cancelAddRelationBtn = document.getElementById('cancel-add-relation');
-const relationImageInput = document.getElementById('relation-image');
-const relationImagePreview = document.getElementById('relation-image-preview');
 
 // Elementos del DOM — Galería
 const addGalleryImageBtn = document.getElementById('add-gallery-image-btn');

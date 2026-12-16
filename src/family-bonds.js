@@ -99,7 +99,8 @@ async function addNewFamilyBond(e) {
     if (!character.family_bonds) character.family_bonds = [];
 
     const newBond = {
-        id: Date.now().toString(),
+        id: crypto.randomUUID(),
+        ...(linkedCharacterId ? { pairId: crypto.randomUUID() } : {}),
         name, relationship,
         linkedCharacterId,
         metrics: { affinity, trust, admiration, influence, dependence },
@@ -114,9 +115,11 @@ async function addNewFamilyBond(e) {
 
 // ---------- Reflejar el vínculo en el personaje vinculado ----------
 
-async function addReciprocalFamilyBond(targetCharacterId, sourceCharacter, reverseRelationship) {
+async function addReciprocalFamilyBond(bond, sourceCharacter, reverseRelationship) {
+    const targetCharacterId = bond.linkedCharacterId;
     const reciprocalBond = {
-        id: `${Date.now()}-r`,
+        id: crypto.randomUUID(),
+        pairId: bond.pairId,
         name: sourceCharacter.name,
         relationship: reverseRelationship,
         linkedCharacterId: sourceCharacter.id,
@@ -132,13 +135,6 @@ async function addReciprocalFamilyBond(targetCharacterId, sourceCharacter, rever
 
         if (error) throw error;
 
-        // Si el personaje vinculado ya está cargado localmente (misma biblioteca), lo reflejamos al toque
-        const targetCharacter = characters.find(c => c.id === targetCharacterId);
-        if (targetCharacter) {
-            targetCharacter.family_bonds = readList(targetCharacter.family_bonds);
-            targetCharacter.family_bonds.push(reciprocalBond);
-        }
-
         return true;
     } catch (error) {
         console.error('Error al reflejar el vínculo en el otro personaje:', error);
@@ -151,32 +147,9 @@ async function addReciprocalFamilyBond(targetCharacterId, sourceCharacter, rever
     }
 }
 
-// ---------- Abrir un personaje vinculado (propio o de otro usuario) ----------
-
+// Los detalles se consultan al abrir la ficha, incluso para vínculos de la misma biblioteca.
 async function openLinkedCharacter(characterId) {
-    const version = ++navigationVersion;
-    let character = characters.find(c => c.id === characterId);
-
-    if (!character) {
-        try {
-            const { data, error } = await supabaseClient
-                .from('characters')
-                .select('*')
-                .eq('id', characterId)
-                .single();
-
-            if (error) throw error;
-            if (!data) throw new Error('No existe');
-
-            character = data;
-
-        } catch (error) {
-            showNotification('El personaje vinculado ya no existe o no se pudo cargar', 'error');
-            return;
-        }
-    }
-
-    if (version === navigationVersion) openBook(characterId, character);
+    return loadCharacterDetails(characterId);
 }
 
 // ---------- Eliminar vínculo ----------

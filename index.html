@@ -215,7 +215,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="page-number">1</div>
+                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 2: Personalidad (Nueva estructura) -->
@@ -385,7 +385,7 @@
                                 </div>
 
                             </div>
-                            <div class="page-number">2</div>
+                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 3: Rasgos de Personalidad (Sliders) -->
@@ -505,7 +505,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="page-number">3</div>
+                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 4: Vínculos Familiares -->
@@ -551,7 +551,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="page-number">4</div>
+                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 5: Habilidades -->
@@ -777,7 +777,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="page-number">5</div>
+                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 6: Habilidades Únicas -->
@@ -797,7 +797,7 @@
                                     <!-- Las tarjetas de habilidades se generan dinámicamente aquí -->
                                 </div>
                             </div>
-                            <div class="page-number">6</div>
+                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 7: Historia del personaje -->
@@ -810,7 +810,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="page-number">7</div>
+                            <div class="page-number"></div>
                         </div>
 
                         <!-- Página 8: Galería de imágenes -->
@@ -827,13 +827,13 @@
                                 </button>
                                 <input type="file" id="gallery-image-upload" accept="image/*" class="hidden">
                             </div>
-                            <div class="page-number">8</div>
+                            <div class="page-number"></div>
                         </div>
                     </div>
 
                     <div class="book-navigation">
                         <button id="prev-page" class="nav-button"><i class="fas fa-chevron-left"></i></button>
-                        <span id="page-indicator">Página 1 de 8</span>
+                        <span id="page-indicator"></span>
                         <button id="next-page" class="nav-button"><i class="fas fa-chevron-right"></i></button>
                     </div>
                 </div>
@@ -948,52 +948,6 @@
         </div>
     </div>
 
-    <!-- Diálogo para añadir relación -->
-    <div id="add-relation-dialog" class="dialog-overlay hidden">
-        <div class="dialog">
-            <h2>Nueva Relación</h2>
-            <form id="new-relation-form">
-                <div class="form-group">
-                    <label for="relation-name">Nombre:</label>
-                    <input type="text" id="relation-name" required>
-                </div>
-                <div class="form-group">
-                    <label for="relation-type">Tipo de relación:</label>
-                    <select id="relation-type">
-                        <option value="mother">Madre</option>
-                        <option value="father">Padre</option>
-                        <option value="brother">Hermano</option>
-                        <option value="sister">Hermana</option>
-                        <option value="grampa">Abuelo</option>
-                        <option value="gradma">Abuela</option>
-                        <option value="cousin">Primo/a</option>
-                        <option value="partner">Pareja</option>
-                        <option value="wife">Esposa</option>
-                        <option value="husband">Esposo</option>
-                        <option value="friend">Amistad</option>
-                        <option value="other">Otro</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="relation-image">Imagen:</label>
-                    <div class="image-preview-container small">
-                        <img id="relation-image-preview" src="/api/placeholder/100/100" alt="Vista previa">
-                        <div class="image-upload-overlay">
-                            <label for="relation-image" class="upload-label">
-                                <i class="fas fa-camera"></i>
-                            </label>
-                            <input type="file" id="relation-image" accept="image/*" class="hidden">
-                        </div>
-                    </div>
-                </div>
-                <div class="dialog-buttons">
-                    <button type="button" id="cancel-add-relation" class="button secondary">Cancelar</button>
-                    <button type="submit" class="button primary">Añadir</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- Diálogo de inicio de sesión -->
     <div id="login-dialog" class="dialog-overlay hidden">
         <div class="dialog">
@@ -1088,7 +1042,6 @@
     <script src="src/ui.js"></script>
     <script src="src/book.js"></script>
     <script src="src/gallery.js"></script>
-    <script src="src/relations.js"></script>
     <script src="src/family-bonds.js"></script>
     <script src="src/characters.js"></script>
     <script src="src/folders.js"></script>

@@ -147,7 +147,49 @@ function renderFolders() {
 
 // ---------- Círculos de personajes ----------
 
+// Cargar únicamente retratos próximos a la pantalla, en lotes pequeños.
+// No se descargan historias, habilidades ni galerías para armar la biblioteca.
+let portraitObserver;
+const portraitRequests = new WeakMap();
+
+async function loadPortraits(images) {
+    const owner = viewingUserId;
+    const waiting = new Map();
+    for (const img of images) {
+        const summary = portraitRequests.get(img);
+        if (summary && img.isConnected && summary.user_id === owner) {
+            waiting.set(summary.id, { summary, img });
+        }
+    }
+    const ids = [...waiting.keys()];
+    for (let start = 0; start < ids.length; start += 12) {
+        if (owner !== viewingUserId) return;
+        const batch = ids.slice(start, start + 12).filter(id => waiting.get(id).img.isConnected);
+        if (!batch.length) continue;
+        try {
+            const { data, error } = await supabaseClient.from('characters')
+                .select('id,image').eq('user_id', owner).in('id', batch);
+            if (error) throw error;
+            if (owner !== viewingUserId) return;
+            for (const row of data) {
+                const item = waiting.get(row.id);
+                if (!item?.img.isConnected || item.summary.image !== undefined) continue;
+                item.summary.image = row.image;
+                if (row.image) item.img.src = row.image;
+            }
+        } catch (error) {
+            showNotification('No se pudieron cargar algunos retratos.', 'error');
+        }
+    }
+}
+
 function renderCharacterCircles() {
+    portraitObserver?.disconnect();
+    portraitObserver = new IntersectionObserver(entries => {
+        const visible = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
+        visible.forEach(img => portraitObserver.unobserve(img));
+        loadPortraits(visible);
+    }, { rootMargin: '200px' });
     characterCircleContainer.innerHTML = '';
 
     const visibleCharacters = characters
@@ -175,6 +217,10 @@ function renderCharacterCircles() {
         const img = document.createElement('img');
         img.src = character.image || '/api/placeholder/150/150';
         img.alt = character.name;
+        if (character.image === undefined) {
+            portraitRequests.set(img, character);
+            portraitObserver.observe(img);
+        }
 
         const circleName = document.createElement('div');
         circleName.className = 'circle-name';
@@ -184,7 +230,7 @@ function renderCharacterCircles() {
         circle.appendChild(circleImage);
         circle.appendChild(circleName);
 
-        circle.addEventListener('click', () => openBook(character.id));
+        circle.addEventListener('click', () => loadCharacterDetails(character.id, character.user_id));
 
         if (isOwnLibrary) {
             circle.draggable = true;

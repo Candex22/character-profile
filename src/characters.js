@@ -7,7 +7,7 @@ async function loadCharacters() {
 
         const { data, error } = await supabaseClient
             .from('characters')
-            .select('*')
+            .select('id,user_id,name,folder_id,order_index')
             .eq('user_id', owner);
         if (owner !== viewingUserId) return;
 
@@ -20,6 +20,23 @@ async function loadCharacters() {
         renderCharacterCircles();
     } catch (error) {
         showNotification(`Error al cargar personajes: ${error.message}`, 'error');
+    }
+}
+
+async function loadCharacterDetails(characterId, owner = null) {
+    const version = ++navigationVersion;
+    const library = viewingUserId;
+    try {
+        let query = supabaseClient.from('characters').select('*').eq('id', characterId);
+        if (owner) query = query.eq('user_id', owner);
+        const { data, error } = await query.single();
+        if (version !== navigationVersion || library !== viewingUserId) return;
+        if (error || !data) throw error || new Error('Ficha no encontrada');
+        openBook(characterId, data);
+    } catch (error) {
+        if (version === navigationVersion && library === viewingUserId) {
+            showNotification(`No se pudo abrir la ficha: ${error.message}`, 'error');
+        }
     }
 }
 
@@ -82,11 +99,12 @@ async function addNewCharacter(e) {
 
         if (viewingUserId !== newCharacter.user_id) return;
         const newCharacterId = data[0].id;
-        characters.push(data[0]);
+        characters.push({ id: newCharacterId, user_id: currentUser.id, name,
+            image: newCharacter.image, folder_id: currentFolderId, order_index: nextOrderIndex });
         renderFolders();
         renderCharacterCircles();
         hideAddCharacterDialog();
-        openBook(newCharacterId);
+        openBook(newCharacterId, data[0]);
         setEditMode(true);
 
         showNotification('Personaje creado con éxito');
@@ -164,7 +182,6 @@ async function saveCharacter() {
     character.family_disappointment = document.getElementById('family-disappointment').textContent;
     character.family_pride          = document.getElementById('family-pride').textContent;
 
-    // Notas y métricas de cada vínculo familiar
     if (!character.name.trim()) {
         showNotification('El nombre no puede quedar vacío.', 'error');
         return;
@@ -177,7 +194,7 @@ async function saveCharacter() {
     // Enviar solo los campos editados, sin tocar el orden ni la carpeta.
     const changes = Object.fromEntries(Object.entries(character).filter(([key, value]) =>
         !['id', 'user_id', 'folder_id', 'order_index'].includes(key) &&
-        JSON.stringify(value) !== JSON.stringify(openedCharacter[key])
+        value !== openedCharacter[key] && JSON.stringify(value) !== JSON.stringify(openedCharacter[key])
     ));
     saving = true;
     bookContainer.inert = true;
@@ -192,12 +209,17 @@ async function saveCharacter() {
             if (error) throw error;
         }
         Object.assign(openedCharacter, changes);
+        const summary = characters.find(c => c.id === character.id);
+        if (summary) {
+            summary.name = character.name;
+            summary.image = character.image;
+        }
         // El vínculo inverso requiere una segunda operación en Supabase.
         let incomplete = false;
         for (const bond of character.family_bonds) {
             if (!pendingReverseBonds.has(bond.id)) continue;
             const ok = await addReciprocalFamilyBond(
-                bond.linkedCharacterId, character, pendingReverseBonds.get(bond.id)
+                bond, character, pendingReverseBonds.get(bond.id)
             );
             if (!ok) incomplete = true;
         }

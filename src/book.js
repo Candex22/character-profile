@@ -1,13 +1,17 @@
 // ---------- Navegación de páginas ----------
 
 function showPage(pageNumber) {
-    [page1, page2, page3, page4, page5, page6, page7, page8].forEach(page => {
-        page.classList.remove('active');
+    const pages = bookContainer.querySelectorAll('.book-page');
+    if (pageNumber < 1 || pageNumber > pages.length) return;
+    pages.forEach((page, index) => {
+        page.classList.toggle('active', index + 1 === pageNumber);
+        const number = page.querySelector('.page-number');
+        if (number) number.textContent = index + 1;
     });
-
-    document.getElementById(`page-${pageNumber}`).classList.add('active');
-    pageIndicator.textContent = `Página ${pageNumber} de ${totalPages}`;
     currentPage = pageNumber;
+    pageIndicator.textContent = `Página ${currentPage} de ${pages.length}`;
+    prevPageBtn.disabled = currentPage === 1;
+    nextPageBtn.disabled = currentPage === pages.length;
 }
 
 function prevPage() {
@@ -15,7 +19,7 @@ function prevPage() {
 }
 
 function nextPage() {
-    if (currentPage < totalPages) showPage(currentPage + 1);
+    showPage(currentPage + 1);
 }
 
 // ---------- Abrir / cerrar libro ----------
@@ -30,7 +34,7 @@ const pendingReverseBonds = new Map();
 
 function canEdit(character) {
     return !!currentUser && viewingUserId === currentUser.id &&
-        character?.user_id === currentUser.id && characters.includes(character);
+        character?.user_id === currentUser.id && characters.some(c => c.id === character.id && c.user_id === currentUser.id);
 }
 
 function editableDraft() {
@@ -51,12 +55,18 @@ function resetBookState() {
 }
 
 function openBook(characterId, linked = null) {
-    const character = linked || characters.find(c => c.id === characterId);
-    if (!character || !canLeaveBook()) return;
+    const character = linked;
+    if (!character) return loadCharacterDetails(characterId, viewingUserId);
+    if (!canLeaveBook()) return;
+    try {
+        openedCharacter = normalizeCharacter(character);
+    } catch (error) {
+        showNotification(error.message, 'error');
+        return;
+    }
     resetBookState();
-    openedCharacter = character;
     currentCharacterId = character.id;
-    fillCharacterData(character);
+    fillCharacterData(openedCharacter);
     bookContainer.classList.remove('hidden');
     showPage(1);
     setEditMode(false);
@@ -70,9 +80,29 @@ function closeBook() {
     openedCharacter = null;
 }
 
-function readList(value) {
-    const list = typeof value === 'string' ? JSON.parse(value) : value;
-    return list ?? [];
+// Las filas antiguas a veces contienen JSON serializado dentro de JSON.
+function normalizeCharacter(row) {
+    const character = { ...row };
+    const lists = ['gallery', 'family_bonds', 'unique_skills'];
+    const records = ['personality', 'warrior_types', 'elements', 'subelements'];
+    for (const key of [...lists, ...records]) {
+        let value = row[key];
+        try {
+            for (let depth = 0; depth < 2 && typeof value === 'string'; depth++) {
+                value = value.trim() ? JSON.parse(value) : null;
+            }
+            const list = lists.includes(key);
+            value ??= list ? [] : {};
+            if (typeof value !== 'object' || Array.isArray(value) !== list) throw new Error();
+            if (list && value.some(item => key === 'gallery'
+                ? typeof item !== 'string'
+                : !item || typeof item !== 'object' || Array.isArray(item))) throw new Error();
+            character[key] = value;
+        } catch {
+            throw new Error(`No se pudo leer el campo ${key}. La ficha original se conserva sin cambios.`);
+        }
+    }
+    return character;
 }
 
 function displayField(element, value, hint) {
@@ -144,16 +174,9 @@ function fillCharacterData(character) {
     displayField(document.getElementById('trigger-green'), character.trigger_green, 'Rutinas predecibles, que le pidan consejo');
 
     // Página 3: Rasgos (sliders)
-    document.querySelectorAll('.personality-slider').forEach(s => { s.value = 50; });
-    if (character.personality) {
-        const personality = typeof character.personality === 'string'
-            ? JSON.parse(character.personality)
-            : character.personality;
-        Object.keys(personality).forEach(trait => {
-            const slider = document.querySelector(`[data-trait="${trait}"]`);
-            if (slider) slider.value = personality[trait];
-        });
-    }
+    document.querySelectorAll('.personality-slider').forEach(slider => {
+        slider.value = character.personality[slider.dataset.trait] ?? 50;
+    });
 
     // Página 4: Vínculos familiares
     displayField(document.getElementById('family-climate'), character.family_climate, '—');
@@ -176,9 +199,6 @@ function setEditMode(enabled) {
     if (enabled) {
         if (editMode || !canEdit(openedCharacter)) return;
         draft = structuredClone(openedCharacter);
-        for (const key of ['gallery', 'family_bonds', 'unique_skills']) {
-            draft[key] = readList(draft[key]);
-        }
     }
     editMode = enabled;
     const character = draft || openedCharacter;
@@ -197,9 +217,9 @@ function setEditMode(enabled) {
         s.disabled = !enabled;
     });
     setSkillsEditMode(enabled);
-    renderGallery(readList(character.gallery));
-    renderFamilyBonds(readList(character.family_bonds));
-    renderUniqueSkills(readList(character.unique_skills));
+    renderGallery(character.gallery);
+    renderFamilyBonds(character.family_bonds);
+    renderUniqueSkills(character.unique_skills);
 }
 
 window.addEventListener('beforeunload', event => {

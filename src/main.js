@@ -26,10 +26,6 @@ function setupEventListeners() {
         previewImage(e.target, newCharacterImagePreview);
     });
 
-    relationImageInput.addEventListener('change', (e) => {
-        previewImage(e.target, relationImagePreview);
-    });
-
     characterImageUpload.addEventListener('change', (e) => {
         updateCharacterImage(e.target.files[0]);
     });
@@ -41,12 +37,6 @@ function setupEventListeners() {
             if (valueDisplay) valueDisplay.textContent = `${this.value}/10`;
         });
     });
-
-    // Relaciones
-    const addRelationBtn = document.getElementById('add-relation-btn');
-    if (addRelationBtn) addRelationBtn.addEventListener('click', showAddRelationDialog);
-    cancelAddRelationBtn.addEventListener('click', hideAddRelationDialog);
-    newRelationForm.addEventListener('submit', addNewRelation);
 
     // Galería
     addGalleryImageBtn.addEventListener('click', () => galleryImageUpload.click());

@@ -203,9 +203,7 @@ function fillSkills(character) {
     if (manaControlInput) manaControlInput.value = character.mana_control ?? 0;
 
     // Tipo de guerrero
-    const warriorTypes = character.warrior_types
-        ? (typeof character.warrior_types === 'string' ? JSON.parse(character.warrior_types) : character.warrior_types)
-        : {};
+    const warriorTypes = character.warrior_types;
 
     document.querySelectorAll('.warrior-category-checkbox').forEach(checkbox => {
         const category = checkbox.dataset.category;
@@ -219,17 +217,13 @@ function fillSkills(character) {
     });
 
     // Elementos
-    const elements = character.elements
-        ? (typeof character.elements === 'string' ? JSON.parse(character.elements) : character.elements)
-        : {};
+    const elements = character.elements;
     document.querySelectorAll('.element-checkbox').forEach(checkbox => {
         checkbox.checked = !!elements[checkbox.dataset.element];
     });
 
     // Subelementos
-    const subelements = character.subelements
-        ? (typeof character.subelements === 'string' ? JSON.parse(character.subelements) : character.subelements)
-        : {};
+    const subelements = character.subelements;
     document.querySelectorAll('.subelement-checkbox').forEach(checkbox => {
         checkbox.checked = !!subelements[checkbox.dataset.subelement];
     });

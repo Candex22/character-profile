@@ -15,6 +15,7 @@ function renderGallery(gallery) {
         galleryItem.className = 'gallery-item';
 
         const img = document.createElement('img');
+        img.loading = 'lazy';
         img.src = image || '/api/placeholder/180/180';
         img.alt = 'Imagen de galería';
         img.classList.add('clickable-image');
