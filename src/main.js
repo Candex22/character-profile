@@ -31,7 +31,6 @@ function setupEventListeners() {
     });
 
     characterImageUpload.addEventListener('change', (e) => {
-        previewImage(e.target, characterMainImage);
         updateCharacterImage(e.target.files[0]);
     });
 

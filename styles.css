@@ -2406,3 +2406,10 @@ select.skill-select:focus {
         height: 160px;
     }
 }
+
+/* Las sugerencias se muestran sin formar parte del texto guardado. */
+.editable[data-placeholder]:empty::before {
+    content: attr(data-placeholder);
+    opacity: .65;
+    pointer-events: none;
+}

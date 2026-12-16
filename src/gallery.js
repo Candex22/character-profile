@@ -42,59 +42,18 @@ function renderGallery(gallery) {
 
 async function addGalleryImage(e) {
     const file = e.target.files[0];
-    if (!file || !currentUser || viewingUserId !== currentUser.id) return;
-
-    const character = characters.find(c => c.id === currentCharacterId);
-    if (!character) return;
-    if (!character.gallery) character.gallery = [];
-
-    try {
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            const base64Image = e.target.result;
-            character.gallery.push(base64Image);
-
-            const { error } = await supabaseClient
-                .from('characters')
-                .update({ gallery: character.gallery })
-                .eq('id', character.id)
-                .eq('user_id', currentUser.id);
-
-            if (error) throw error;
-
-            renderGallery(character.gallery);
-            galleryImageUpload.value = '';
-            showNotification('Imagen añadida a la galería');
-        };
-        reader.readAsDataURL(file);
-    } catch (error) {
-        showNotification(`Error: ${error.message}`, 'error');
-    }
+    const character = editableDraft();
+    if (!file || !character) return;
+    galleryImageUpload.value = '';
+    const src = await readImage(file);
+    if (!src || character !== editableDraft()) return;
+    character.gallery.push(src);
+    renderGallery(character.gallery);
 }
 
-async function removeGalleryImage(index) {
-    if (!currentUser || viewingUserId !== currentUser.id) {
-        showNotification('No tienes permiso para editar este personaje', 'error');
-        return;
-    }
-
-    const character = characters.find(c => c.id === currentCharacterId);
-    if (!character || !character.gallery) return;
-
-    try {
-        character.gallery.splice(index, 1);
-
-        const { error } = await supabaseClient
-            .from('characters')
-            .update({ gallery: character.gallery })
-            .eq('id', character.id)
-            .eq('user_id', currentUser.id);
-
-        if (error) throw error;
-
-        renderGallery(character.gallery);
-        showNotification('Imagen eliminada de la galería');
-    } catch (error) {
-        showNotification(`Error: ${error.message}`, 'error');
-    }
+function removeGalleryImage(index) {
+    const character = editableDraft();
+    if (!character) return;
+    character.gallery.splice(index, 1);
+    renderGallery(character.gallery);
 }

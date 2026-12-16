@@ -94,7 +94,7 @@ async function addNewFamilyBond(e) {
         return;
     }
 
-    const character = characters.find(c => c.id === currentCharacterId);
+    const character = editableDraft();
     if (!character) return;
     if (!character.family_bonds) character.family_bonds = [];
 
@@ -106,28 +106,10 @@ async function addNewFamilyBond(e) {
         notes
     };
 
-    try {
-        character.family_bonds.push(newBond);
-
-        const { error } = await supabaseClient
-            .from('characters')
-            .update({ family_bonds: character.family_bonds })
-            .eq('id', character.id)
-            .eq('user_id', currentUser.id);
-
-        if (error) throw error;
-
-        renderFamilyBonds(character.family_bonds);
-        hideAddFamilyBondDialog();
-        showNotification('Vínculo familiar añadido');
-
-        if (linkedCharacterId) {
-            await addReciprocalFamilyBond(linkedCharacterId, character, reverseRelationship || relationship);
-        }
-    } catch (error) {
-        character.family_bonds.pop();
-        showNotification(`Error: ${error.message}`, 'error');
-    }
+    character.family_bonds.push(newBond);
+    if (linkedCharacterId) pendingReverseBonds.set(newBond.id, reverseRelationship || relationship);
+    renderFamilyBonds(character.family_bonds);
+    hideAddFamilyBondDialog();
 }
 
 // ---------- Reflejar el vínculo en el personaje vinculado ----------
@@ -153,11 +135,11 @@ async function addReciprocalFamilyBond(targetCharacterId, sourceCharacter, rever
         // Si el personaje vinculado ya está cargado localmente (misma biblioteca), lo reflejamos al toque
         const targetCharacter = characters.find(c => c.id === targetCharacterId);
         if (targetCharacter) {
-            if (!targetCharacter.family_bonds) targetCharacter.family_bonds = [];
+            targetCharacter.family_bonds = readList(targetCharacter.family_bonds);
             targetCharacter.family_bonds.push(reciprocalBond);
         }
 
-        showNotification('Vínculo reflejado en el otro personaje');
+        return true;
     } catch (error) {
         console.error('Error al reflejar el vínculo en el otro personaje:', error);
         showNotification(
@@ -165,12 +147,14 @@ async function addReciprocalFamilyBond(targetCharacterId, sourceCharacter, rever
             'Puede que falte crear la función add_reciprocal_family_bond en Supabase.',
             'error'
         );
+        return false;
     }
 }
 
 // ---------- Abrir un personaje vinculado (propio o de otro usuario) ----------
 
 async function openLinkedCharacter(characterId) {
+    const version = ++navigationVersion;
     let character = characters.find(c => c.id === characterId);
 
     if (!character) {
@@ -185,14 +169,14 @@ async function openLinkedCharacter(characterId) {
             if (!data) throw new Error('No existe');
 
             character = data;
-            characters.push(character);
+
         } catch (error) {
             showNotification('El personaje vinculado ya no existe o no se pudo cargar', 'error');
             return;
         }
     }
 
-    openBook(characterId);
+    if (version === navigationVersion) openBook(characterId, character);
 }
 
 // ---------- Eliminar vínculo ----------
@@ -203,31 +187,15 @@ async function removeFamilyBond(bondId) {
         return;
     }
 
-    const character = characters.find(c => c.id === currentCharacterId);
+    const character = editableDraft();
     if (!character || !character.family_bonds) return;
 
     const bondIndex = character.family_bonds.findIndex(b => b.id === bondId);
     if (bondIndex === -1) return;
 
-    const removedBond = character.family_bonds[bondIndex];
-
-    try {
-        character.family_bonds.splice(bondIndex, 1);
-
-        const { error } = await supabaseClient
-            .from('characters')
-            .update({ family_bonds: character.family_bonds })
-            .eq('id', character.id)
-            .eq('user_id', currentUser.id);
-
-        if (error) throw error;
-
-        renderFamilyBonds(character.family_bonds);
-        showNotification('Vínculo eliminado');
-    } catch (error) {
-        character.family_bonds.splice(bondIndex, 0, removedBond);
-        showNotification(`Error: ${error.message}`, 'error');
-    }
+    pendingReverseBonds.delete(bondId);
+    character.family_bonds.splice(bondIndex, 1);
+    renderFamilyBonds(character.family_bonds);
 }
 
 // ---------- Renderizar vínculos ----------
@@ -260,13 +228,12 @@ function renderFamilyBonds(bonds) {
             const link = document.createElement('a');
             link.href = '#';
             link.className = 'bond-title-link';
-            link.innerHTML = `<i class="fas fa-link"></i> ${bond.name}`;
+            const icon = document.createElement('i');
+            icon.className = 'fas fa-link';
+            link.append(icon, ' ', String(bond.name ?? ''));
             link.title = 'Ver la ficha vinculada';
             link.addEventListener('click', async (ev) => {
                 ev.preventDefault();
-                if (editMode && !confirm('Tenés cambios sin guardar en este personaje. ¿Ir de todas formas a la ficha vinculada?')) {
-                    return;
-                }
                 await openLinkedCharacter(bond.linkedCharacterId);
             });
             bondTitle.appendChild(link);
@@ -334,13 +301,9 @@ function renderFamilyBonds(bonds) {
                 input.dataset.metric = metric.key;
 
                 input.addEventListener('input', function () {
-                    const character = characters.find(c => c.id === currentCharacterId);
-                    if (!character || !character.family_bonds) return;
-                    const bondToUpdate = character.family_bonds.find(b => b.id === this.dataset.bondId);
-                    if (bondToUpdate) {
-                        bondToUpdate.metrics[this.dataset.metric] = parseInt(this.value);
-                        drawRadarChart(canvas.id, bondToUpdate.metrics);
-                    }
+                    if (!editableDraft()) return;
+                    bond.metrics[metric.key] = Math.min(10, Math.max(0, Number(this.value)));
+                    drawRadarChart(canvas.id, bond.metrics);
                 });
 
                 controlRow.appendChild(label);
@@ -363,8 +326,11 @@ function renderFamilyBonds(bonds) {
 
         const notesContent = document.createElement('div');
         notesContent.className = 'bond-notes-content editable';
-        notesContent.contentEditable = editMode ? 'true' : 'false';
-        notesContent.textContent = bond.notes || 'Sin notas adicionales.';
+        notesContent.contentEditable = editMode ? 'plaintext-only' : 'false';
+        displayField(notesContent, bond.notes, 'Sin notas adicionales.');
+        notesContent.addEventListener('input', () => {
+            if (editableDraft()) bond.notes = notesContent.textContent;
+        });
         notesContent.dataset.bondId = bond.id;
 
         notesSection.appendChild(notesLabel);

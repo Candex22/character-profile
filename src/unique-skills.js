@@ -4,7 +4,7 @@ function populateUniqueSkillParentOptions() {
     const select = document.getElementById('unique-skill-parent');
     select.innerHTML = '<option value="">Ninguna (habilidad primaria)</option>';
 
-    const character = characters.find(c => c.id === currentCharacterId);
+    const character = editableDraft();
     const skills = character && character.unique_skills
         ? (typeof character.unique_skills === 'string' ? JSON.parse(character.unique_skills) : character.unique_skills)
         : [];
@@ -22,6 +22,7 @@ function showAddUniqueSkillDialog() {
     document.getElementById('unique-skill-name').value = '';
     document.getElementById('unique-skill-type').value = '';
     document.getElementById('unique-skill-description').value = '';
+    uniqueSkillImageInput.value = '';
     uniqueSkillImagePreview.src = '/api/placeholder/100/100';
     populateUniqueSkillParentOptions();
 }
@@ -40,6 +41,10 @@ async function addNewUniqueSkill(e) {
         return;
     }
 
+    if (pendingImages) {
+        showNotification('Esperá a que termine de cargar la imagen.', 'error');
+        return;
+    }
     const name        = document.getElementById('unique-skill-name').value.trim();
     const type        = document.getElementById('unique-skill-type').value.trim();
     const description = document.getElementById('unique-skill-description').value.trim();
@@ -50,7 +55,7 @@ async function addNewUniqueSkill(e) {
         return;
     }
 
-    const character = characters.find(c => c.id === currentCharacterId);
+    const character = editableDraft();
     if (!character) return;
     if (!character.unique_skills) character.unique_skills = [];
 
@@ -60,27 +65,12 @@ async function addNewUniqueSkill(e) {
         type,
         description,
         parentId,
-        image: uniqueSkillImagePreview.src !== '/api/placeholder/100/100' ? uniqueSkillImagePreview.src : null
+        image: selectedImage(uniqueSkillImagePreview)
     };
 
-    try {
-        character.unique_skills.push(newSkill);
-
-        const { error } = await supabaseClient
-            .from('characters')
-            .update({ unique_skills: character.unique_skills })
-            .eq('id', character.id)
-            .eq('user_id', currentUser.id);
-
-        if (error) throw error;
-
-        renderUniqueSkills(character.unique_skills);
-        hideAddUniqueSkillDialog();
-        showNotification('Habilidad añadida');
-    } catch (error) {
-        character.unique_skills.pop();
-        showNotification(`Error: ${error.message}`, 'error');
-    }
+    character.unique_skills.push(newSkill);
+    renderUniqueSkills(character.unique_skills);
+    hideAddUniqueSkillDialog();
 }
 
 // ---------- Eliminar habilidad (y sus derivadas) ----------
@@ -101,7 +91,7 @@ async function removeUniqueSkill(skillId) {
         return;
     }
 
-    const character = characters.find(c => c.id === currentCharacterId);
+    const character = editableDraft();
     if (!character || !character.unique_skills) return;
 
     const idsToRemove = collectSkillIdsWithDescendants(skillId, character.unique_skills);
@@ -111,25 +101,8 @@ async function removeUniqueSkill(skillId) {
         return;
     }
 
-    const previousSkills = character.unique_skills;
-
-    try {
-        character.unique_skills = previousSkills.filter(s => !idsToRemove.includes(s.id));
-
-        const { error } = await supabaseClient
-            .from('characters')
-            .update({ unique_skills: character.unique_skills })
-            .eq('id', character.id)
-            .eq('user_id', currentUser.id);
-
-        if (error) throw error;
-
-        renderUniqueSkills(character.unique_skills);
-        showNotification('Habilidad eliminada');
-    } catch (error) {
-        character.unique_skills = previousSkills;
-        showNotification(`Error: ${error.message}`, 'error');
-    }
+    character.unique_skills = character.unique_skills.filter(s => !idsToRemove.includes(s.id));
+    renderUniqueSkills(character.unique_skills);
 }
 
 // ---------- Renderizar habilidades (con derivadas anidadas) ----------
@@ -203,8 +176,11 @@ function buildUniqueSkillCard(skill, allSkills) {
 
     const descriptionEl = document.createElement('div');
     descriptionEl.className = 'unique-skill-description editable';
-    descriptionEl.contentEditable = editMode ? 'true' : 'false';
-    descriptionEl.textContent = skill.description || 'Sin descripción.';
+    descriptionEl.contentEditable = editMode ? 'plaintext-only' : 'false';
+    displayField(descriptionEl, skill.description, 'Sin descripción.');
+    descriptionEl.addEventListener('input', () => {
+        if (editableDraft()) skill.description = descriptionEl.textContent;
+    });
     descriptionEl.dataset.skillId = skill.id;
     descriptionEl.addEventListener('click', (ev) => ev.stopPropagation());
 

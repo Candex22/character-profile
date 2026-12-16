@@ -25,31 +25,16 @@ async function addNewRelation(e) {
         return;
     }
 
-    const character = characters.find(c => c.id === currentCharacterId);
+    const character = editableDraft();
     if (!character) return;
-    if (!character.relations) character.relations = [];
+    character.relations = readList(character.relations);
 
     const newRelation = {
         name,
         type,
-        image: relationImagePreview.src !== '/api/placeholder/100/100' ? relationImagePreview.src : null
+        image: selectedImage(relationImagePreview)
     };
 
-    try {
-        character.relations.push(newRelation);
-
-        const { error } = await supabaseClient
-            .from('characters')
-            .update({ relations: character.relations })
-            .eq('id', character.id)
-            .eq('user_id', currentUser.id);
-
-        if (error) throw error;
-
-        hideAddRelationDialog();
-        showNotification('Relación añadida');
-    } catch (error) {
-        character.relations.pop();
-        showNotification(`Error: ${error.message}`, 'error');
-    }
+    character.relations.push(newRelation);
+    hideAddRelationDialog();
 }

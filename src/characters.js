@@ -2,16 +2,18 @@
 
 async function loadCharacters() {
     try {
-        if (!viewingUserId) return;
+        const owner = viewingUserId;
+        if (!owner) return;
 
         const { data, error } = await supabaseClient
             .from('characters')
             .select('*')
-            .eq('user_id', viewingUserId);
+            .eq('user_id', owner);
+        if (owner !== viewingUserId) return;
 
         if (error) throw error;
 
-        characters = data || [];
+        characters = (data || []).filter(c => c.user_id === owner);
         currentFolderId = null;
         updateFolderBreadcrumb();
         await loadFolders();
@@ -26,6 +28,7 @@ async function loadCharacters() {
 function showAddCharacterDialog() {
     addCharacterDialog.classList.remove('hidden');
     document.getElementById('new-character-name').value = '';
+    newCharacterImageInput.value = '';
     newCharacterImagePreview.src = '/api/placeholder/150/150';
 }
 
@@ -36,7 +39,11 @@ function hideAddCharacterDialog() {
 async function addNewCharacter(e) {
     e.preventDefault();
 
-    if (!currentUser) {
+    if (pendingImages) {
+        showNotification('Esperá a que termine de cargar la imagen.', 'error');
+        return;
+    }
+    if (!currentUser || viewingUserId !== currentUser.id) {
         showNotification('Debes iniciar sesión para crear personajes', 'error');
         return;
     }
@@ -59,14 +66,12 @@ async function addNewCharacter(e) {
         const newCharacter = {
             user_id: currentUser.id,
             name,
-            image: newCharacterImagePreview.src === '/api/placeholder/150/150' ? null : newCharacterImagePreview.src,
-            personality: JSON.stringify(defaultPersonality),
-            gallery: JSON.stringify([]),
+            image: selectedImage(newCharacterImagePreview),
+            personality: defaultPersonality,
+            gallery: [],
             folder_id: currentFolderId,
             order_index: nextOrderIndex
         };
-
-        console.log("Intentando crear personaje:", newCharacter);
 
         const { data, error } = await supabaseClient
             .from('characters')
@@ -75,21 +80,9 @@ async function addNewCharacter(e) {
 
         if (error) { console.error("Error detallado:", error); throw error; }
 
-        console.log("Personaje creado:", data);
-
+        if (viewingUserId !== newCharacter.user_id) return;
         const newCharacterId = data[0].id;
-        const characterForUI = {
-            id: newCharacterId,
-            user_id: currentUser.id,
-            name,
-            image: newCharacterImagePreview.src !== '/api/placeholder/150/150' ? newCharacterImagePreview.src : null,
-            personality: defaultPersonality,
-            gallery: [],
-            folder_id: currentFolderId,
-            order_index: nextOrderIndex
-        };
-
-        characters.push(characterForUI);
+        characters.push(data[0]);
         renderFolders();
         renderCharacterCircles();
         hideAddCharacterDialog();
@@ -106,15 +99,12 @@ async function addNewCharacter(e) {
 // ---------- Guardar personaje ----------
 
 async function saveCharacter() {
-    if (!currentUser || viewingUserId !== currentUser.id) {
-        showNotification('No tienes permiso para editar este personaje', 'error');
+    const character = editableDraft();
+    if (!character) return;
+    if (pendingImages) {
+        showNotification('Esperá a que terminen de cargar las imágenes.', 'error');
         return;
     }
-
-    const character = characters.find(c => c.id === currentCharacterId);
-    if (!character) return;
-
-    // Información básica
     character.name       = document.getElementById('character-name').textContent;
     character.age        = document.getElementById('character-age').textContent;
     character.birthday   = document.getElementById('character-birthday').textContent;
@@ -175,121 +165,126 @@ async function saveCharacter() {
     character.family_pride          = document.getElementById('family-pride').textContent;
 
     // Notas y métricas de cada vínculo familiar
-    if (character.family_bonds) {
-        const familyBonds = typeof character.family_bonds === 'string'
-            ? JSON.parse(character.family_bonds)
-            : character.family_bonds;
-
-        familyBonds.forEach(bond => {
-            const notesEl = document.querySelector(`.bond-notes-content[data-bond-id="${bond.id}"]`);
-            if (notesEl) bond.notes = notesEl.textContent;
-
-            document.querySelectorAll(`.metric-input[data-bond-id="${bond.id}"]`).forEach(input => {
-                bond.metrics[input.dataset.metric] = parseInt(input.value);
-            });
-        });
-
-        character.family_bonds = familyBonds;
+    if (!character.name.trim()) {
+        showNotification('El nombre no puede quedar vacío.', 'error');
+        return;
     }
-
-    // Descripciones de habilidades únicas
-    if (character.unique_skills) {
-        const uniqueSkills = typeof character.unique_skills === 'string'
-            ? JSON.parse(character.unique_skills)
-            : character.unique_skills;
-
-        uniqueSkills.forEach(skill => {
-            const descriptionEl = document.querySelector(`.unique-skill-description[data-skill-id="${skill.id}"]`);
-            if (descriptionEl) skill.description = descriptionEl.textContent;
-        });
-
-        character.unique_skills = uniqueSkills;
-    }
-
-    // Página 5: Habilidades
     collectSkillsData(character);
 
     // Página 7: Historia
     character.story = document.getElementById('character-story').textContent;
 
+    // Enviar solo los campos editados, sin tocar el orden ni la carpeta.
+    const changes = Object.fromEntries(Object.entries(character).filter(([key, value]) =>
+        !['id', 'user_id', 'folder_id', 'order_index'].includes(key) &&
+        JSON.stringify(value) !== JSON.stringify(openedCharacter[key])
+    ));
+    saving = true;
+    bookContainer.inert = true;
     try {
-        const { error } = await supabaseClient
-            .from('characters')
-            .update(character)
-            .eq('id', character.id)
-            .eq('user_id', currentUser.id);
-
-        if (error) throw error;
-
-        renderCharacterCircles();
+        if (Object.keys(changes).length) {
+            const { error } = await supabaseClient
+                .from('characters')
+                .update(changes)
+                .eq('id', character.id)
+                .eq('user_id', currentUser.id)
+                .select('id').single();
+            if (error) throw error;
+        }
+        Object.assign(openedCharacter, changes);
+        // El vínculo inverso requiere una segunda operación en Supabase.
+        let incomplete = false;
+        for (const bond of character.family_bonds) {
+            if (!pendingReverseBonds.has(bond.id)) continue;
+            const ok = await addReciprocalFamilyBond(
+                bond.linkedCharacterId, character, pendingReverseBonds.get(bond.id)
+            );
+            if (!ok) incomplete = true;
+        }
+        resetBookState();
         setEditMode(false);
-        showNotification('Personaje guardado con éxito');
+        renderCharacterCircles();
+        if (!incomplete) showNotification('Personaje guardado con éxito');
     } catch (error) {
         showNotification(`Error al guardar: ${error.message}`, 'error');
+    } finally {
+        bookContainer.inert = false;
+        saving = false;
     }
 }
 
 // ---------- Eliminar personaje ----------
 
 async function deleteCharacter() {
-    if (!currentUser || viewingUserId !== currentUser.id) {
+    if (saving || !canEdit(openedCharacter)) {
         showNotification('No tienes permiso para eliminar este personaje', 'error');
         return;
     }
 
     if (confirm('¿Estás seguro de que quieres eliminar este personaje? Esta acción no se puede deshacer.')) {
         try {
+            saving = true;
+            bookContainer.inert = true;
             const { error } = await supabaseClient
                 .from('characters')
                 .delete()
                 .eq('id', currentCharacterId)
-                .eq('user_id', currentUser.id);
+                .eq('user_id', currentUser.id)
+                .select('id').single();
 
             if (error) throw error;
 
             characters = characters.filter(c => c.id !== currentCharacterId);
+            saving = false;
+            resetBookState();
             closeBook();
             renderCharacterCircles();
             showNotification('Personaje eliminado');
         } catch (error) {
             showNotification(`Error al eliminar: ${error.message}`, 'error');
+        } finally {
+            saving = false;
+            bookContainer.inert = false;
         }
     }
 }
 
 // ---------- Imagen principal ----------
 
-function previewImage(input, imgElement) {
-    if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = (e) => { imgElement.src = e.target.result; };
-        reader.readAsDataURL(input.files[0]);
+function selectedImage(element) {
+    const src = element.getAttribute('src');
+    return src?.startsWith('data:image/') ? src : null;
+}
+
+async function readImage(file) {
+    pendingImages++;
+    try {
+        return await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reader.onabort = () => reject(new Error('No se pudo leer la imagen.'));
+            reader.readAsDataURL(file);
+        });
+    } catch (error) {
+        showNotification(error.message, 'error');
+        return null;
+    } finally {
+        pendingImages--;
     }
 }
 
+async function previewImage(input, imgElement) {
+    const file = input.files[0];
+    if (!file) return;
+    const src = await readImage(file);
+    if (src && input.files[0] === file) imgElement.src = src;
+}
+
 async function updateCharacterImage(file) {
-    if (!file || !currentUser || viewingUserId !== currentUser.id) return;
-
-    try {
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            const base64Image = e.target.result;
-            const character = characters.find(c => c.id === currentCharacterId);
-
-            if (character) {
-                character.image = base64Image;
-
-                const { error } = await supabaseClient
-                    .from('characters')
-                    .update({ image: base64Image })
-                    .eq('id', character.id)
-                    .eq('user_id', currentUser.id);
-
-                if (error) throw error;
-            }
-        };
-        reader.readAsDataURL(file);
-    } catch (error) {
-        showNotification(`Error al actualizar imagen: ${error.message}`, 'error');
-    }
+    const character = editableDraft();
+    if (!file || !character) return;
+    const src = await readImage(file);
+    if (!src || character !== editableDraft() || characterImageUpload.files[0] !== file) return;
+    character.image = src;
+    document.getElementById('character-main-image').src = src;
 }

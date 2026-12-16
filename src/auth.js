@@ -89,6 +89,13 @@ function setupAuthEventListeners() {
     logoutBtn.addEventListener('click', async () => {
         await supabaseClient.auth.signOut();
         currentUser = null;
+        viewingUserId = null;
+        characters = [];
+        folders = [];
+        resetBookState();
+        closeBook();
+        renderFolders();
+        renderCharacterCircles();
         updateUIForAuthState();
         showLoginDialog();
         showNotification('Sesión cerrada');
@@ -272,15 +279,7 @@ async function showPublicLibraries() {
                 <span>${users === usersFromProfiles ? 'Usuarios cargados desde la base de datos' : 'Usando datos de demostración'}</span>
             </div>
             <div class="users-list">
-                ${users.map(user => {
-            const isCurrentUser = currentUser && user.id === currentUser.id;
-            return `
-                    <div class="user-item ${isCurrentUser ? 'current-user' : ''}" data-user-id="${user.id}" data-username="${user.username || ''}">
-                        <span class="user-name">${user.username || 'Usuario sin nombre'} ${isCurrentUser ? '(Tú)' : ''}</span>
-                        <button class="view-library-btn">Ver biblioteca</button>
-                    </div>
-                    `;
-        }).join('')}
+
             </div>
             <div class="dialog-buttons">
                 <button id="close-public-libraries" class="button secondary">Cerrar</button>
@@ -291,6 +290,22 @@ async function showPublicLibraries() {
             </div>
         `;
 
+        const list = dialogContent.querySelector('.users-list');
+        for (const user of users) {
+            const mine = currentUser && user.id === currentUser.id;
+            const item = document.createElement('div');
+            item.className = mine ? 'user-item current-user' : 'user-item';
+            item.dataset.userId = user.id;
+            item.dataset.username = user.username || '';
+            const name = document.createElement('span');
+            name.className = 'user-name';
+            name.textContent = (user.username || 'Usuario sin nombre') + (mine ? ' (Tú)' : '');
+            const button = document.createElement('button');
+            button.className = 'view-library-btn';
+            button.textContent = 'Ver biblioteca';
+            item.append(name, button);
+            list.appendChild(item);
+        }
         dialog.appendChild(dialogContent);
         document.body.appendChild(dialog);
 
@@ -387,10 +402,7 @@ async function showPublicLibraries() {
 
 
 
-        document.getElementById('close-config-info').addEventListener('click', () => {
-            configDialog.remove();
-            configStyle.remove();
-        });
+
     } catch (error){
         console.error('Error inesperado al mostrar bibliotecas:', error);
     }
