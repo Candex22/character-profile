@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Copipedia</title>
     <link rel="shortcut icon" href="/favicon.ico" />
-    <link rel="stylesheet" href="styles.css?v=menu3">
+    <link rel="stylesheet" href="styles.css?v=life1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#261c3c">
@@ -93,6 +93,17 @@
                                 </div>
 
                                 <div class="character-info">
+                                    <section class="life-panel" id="life-panel" hidden>
+                                        <label for="character-life">Estado vital</label>
+                                        <span id="life-value"></span>
+                                        <select id="character-life" hidden aria-describedby="life-note">
+                                            <option value="">Sin especificar</option>
+                                            <option>Vivo</option>
+                                            <option>Muerto</option>
+                                            <option>Desconocido</option>
+                                        </select>
+                                        <small id="life-note" hidden>Comparte la privacidad de Rasgos de personalidad. Podés cambiarlo en cualquier momento.</small>
+                                    </section>
                                     <div class="info-section">
                                         <h3>Información Personal</h3>
                                         <div class="info-grid">
@@ -1046,11 +1057,11 @@
     <script src="src/supabase-config.js"></script>
     <script src="src/globals.js"></script>
     <script src="src/auth.js?v=menu3"></script>
-    <script src="src/ui.js"></script>
-    <script src="src/book.js?v=menu3"></script>
+    <script src="src/ui.js?v=life1"></script>
+    <script src="src/book.js?v=life1"></script>
     <script src="src/gallery.js"></script>
     <script src="src/family-bonds.js"></script>
-    <script src="src/characters.js"></script>
+    <script src="src/characters.js?v=life1"></script>
     <script src="src/folders.js"></script>
     <script src="src/skills.js"></script>
     <script src="src/unique-skills.js"></script>
