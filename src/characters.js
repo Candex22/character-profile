@@ -9,7 +9,7 @@ async function loadCharacters() {
 
         const { data, error } = owner === currentUser?.id
             ? await supabaseClient.from('characters')
-                .select('id,user_id,name,folder_id,order_index').eq('user_id',owner)
+                .select('id,user_id,name,folder_id,order_index,personality').eq('user_id',owner)
             : await cpRead('list', owner);
         if (owner !== viewingUserId) return;
 
@@ -42,6 +42,13 @@ async function loadCharacterDetails(characterId, owner = null) {
         if (String(data.id) !== String(characterId) || !data.user_id ||
             (owner != null && data.user_id !== owner)) throw Error('La ficha no coincide con la biblioteca.');
         if (data.cp_hidden) return showNotification('Ficha clasificada');
+        if (!mine && owner === library) {
+            const summary = characters.find(c => c.id === characterId);
+            if (summary && visibleLife(summary) !== visibleLife(data)) {
+                summary.personality = { cp_life: visibleLife(data) };
+                renderCharacterCircles();
+            }
+        }
         openBook(characterId, data);
     } catch (error) {
         if (version === navigationVersion && library === viewingUserId) {
@@ -181,7 +188,7 @@ async function saveCharacter() {
     character.trigger_green  = document.getElementById('trigger-green').textContent;
 
     // Página 3: Rasgos (sliders)
-    const personality = {};
+    const personality = { ...character.personality };
     document.querySelectorAll('.personality-slider').forEach(slider => {
         personality[slider.getAttribute('data-trait')] = parseInt(slider.value);
     });
@@ -223,6 +230,7 @@ async function saveCharacter() {
         if (summary) {
             summary.name = character.name;
             summary.image = character.image;
+            summary.personality = { cp_life: visibleLife(character) };
         }
         // El vínculo inverso requiere una segunda operación en Supabase.
         let incomplete = false;
@@ -320,3 +328,4 @@ async function updateCharacterImage(file) {
     character.image = src;
     document.getElementById('character-main-image').src = src;
 }
+

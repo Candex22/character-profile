@@ -174,12 +174,30 @@ async function loadPortraits(images) {
                 const item = waiting.get(row.id);
                 if (!item?.img.isConnected || item.summary.image !== undefined) continue;
                 item.summary.image = row.image;
+                if (owner !== currentUser?.id && row.personality !== undefined) {
+                    item.summary.personality = { cp_life: visibleLife(row) };
+                    paintLifePortrait(item.img, visibleLife(item.summary));
+                }
                 if (row.image) item.img.src = row.image;
             }
         } catch (error) {
             showNotification('No se pudieron cargar algunos retratos.', 'error');
         }
     }
+}
+
+// Use only values visible in the current account's projection.
+function visibleLife(character) {
+    if (character.cp_hidden || character.cp_blocked?.includes('traits')) return '';
+    let traits = character.personality;
+    try {
+        for (let i = 0; i < 2 && typeof traits === 'string'; i++) traits = JSON.parse(traits);
+    } catch { return ''; }
+    return ['Vivo', 'Muerto', 'Desconocido'].includes(traits?.cp_life) ? traits.cp_life : '';
+}
+
+function paintLifePortrait(img, life) {
+    img.classList.toggle('is-deceased', life === 'Muerto');
 }
 
 function renderCharacterCircles() {
@@ -223,6 +241,7 @@ function renderCharacterCircles() {
         const img = document.createElement('img');
         img.src = character.image || '/api/placeholder/150/150';
         img.alt = character.name;
+        paintLifePortrait(img, visibleLife(character));
         if (character.image === undefined) {
             portraitRequests.set(img, character);
             portraitObserver.observe(img);

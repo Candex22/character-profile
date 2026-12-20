@@ -197,6 +197,28 @@ function toggleEditMode() {
     if (canEdit(openedCharacter)) setEditMode(true);
 }
 
+function renderLife(character, enabled) {
+    const life = visibleLife(character);
+    const input = document.getElementById('character-life');
+    if (!input) return;
+    const value = document.getElementById('life-value');
+    const portrait = document.getElementById('character-main-image');
+    document.getElementById('life-panel').hidden = !enabled && !life;
+    document.getElementById('life-note').hidden = !enabled;
+    value.hidden = enabled;
+    value.textContent = life;
+    input.hidden = !enabled;
+    input.value = life;
+    paintLifePortrait(portrait, life);
+    input.onchange = () => {
+        const target = editableDraft();
+        if (!target || target !== character) return;
+        if (input.value) target.personality.cp_life = input.value;
+        else delete target.personality.cp_life;
+        paintLifePortrait(portrait, visibleLife(target));
+    };
+}
+
 function setEditMode(enabled) {
     if (enabled) {
         if (editMode || !canEdit(openedCharacter)) return;
@@ -222,6 +244,7 @@ function setEditMode(enabled) {
     renderGallery(character.gallery);
     renderFamilyBonds(character.family_bonds);
     renderUniqueSkills(character.unique_skills);
+    renderLife(character, enabled);
     cpPaint(character);
 }
 
@@ -231,3 +254,4 @@ window.addEventListener('beforeunload', event => {
         event.returnValue = true;
     }
 });
+
