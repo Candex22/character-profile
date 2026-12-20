@@ -157,7 +157,7 @@ async function loadPortraits(images) {
     const waiting = new Map();
     for (const img of images) {
         const summary = portraitRequests.get(img);
-        if (summary && img.isConnected && summary.user_id === owner) {
+        if (summary && img.isConnected && (summary.user_id === owner || window.organizer)) {
             waiting.set(summary.id, { summary, img });
         }
     }
@@ -167,7 +167,7 @@ async function loadPortraits(images) {
         const batch = ids.slice(start, start + 12).filter(id => waiting.get(id).img.isConnected);
         if (!batch.length) continue;
         try {
-            const { data, error } = await cpRead('images', owner, batch);
+            const { data, error } = await cpRead('images', window.organizer ? null : owner, batch);
             if (error) throw error;
             if (owner !== viewingUserId) return;
             for (const row of data) {
@@ -209,7 +209,8 @@ function renderCharacterCircles() {
     }, { rootMargin: '200px' });
     characterCircleContainer.innerHTML = '';
 
-    const visibleCharacters = characters
+    const selected = window.organizer?.select();
+    const visibleCharacters = selected?.rows || characters
         .filter(c => (c.folder_id || null) === currentFolderId)
         .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
     const isOwnLibrary = currentUser && viewingUserId === currentUser.id;
@@ -217,7 +218,7 @@ function renderCharacterCircles() {
     if (visibleCharacters.length === 0) {
         const emptyMessage = document.createElement('div');
         emptyMessage.className = 'empty-message';
-        emptyMessage.textContent = currentFolderId
+        emptyMessage.textContent = selected?.global ? "Sin coincidencias en esta selección." : currentFolderId
             ? 'Esta carpeta no tiene personajes todavía. Arrastra uno aquí o crea uno nuevo.'
             : 'No hay personajes. ¡Crea uno nuevo!';
         characterCircleContainer.appendChild(emptyMessage);
@@ -243,7 +244,7 @@ function renderCharacterCircles() {
         img.alt = character.name;
         paintLifePortrait(img, visibleLife(character));
         if (character.image === undefined) {
-            portraitRequests.set(img, character);
+            portraitRequests.set(img, character.sourceSummary || character);
             portraitObserver.observe(img);
         }
 
@@ -255,9 +256,11 @@ function renderCharacterCircles() {
         circle.appendChild(circleImage);
         circle.appendChild(circleName);
 
+        window.organizer?.decorate(circle, character, selected?.global);
+        if (character.deletedX) {characterCircleContainer.appendChild(circle);return;}
         circle.addEventListener('click', () => loadCharacterDetails(character.id, character.user_id));
 
-        if (isOwnLibrary) {
+        if (isOwnLibrary && !selected?.global && !selected?.sorted) {
             circle.draggable = true;
             circle.addEventListener('dragstart', (e) => {
                 e.dataTransfer.setData('text/character-id', character.id);
@@ -342,3 +345,4 @@ async function reorderCharacters(draggedId, targetId) {
         showNotification(`Error al guardar el orden: ${error.message}`, 'error');
     }
 }
+

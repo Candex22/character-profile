@@ -6,7 +6,7 @@ function showPage(pageNumber) {
     pages.forEach((page, index) => {
         page.classList.toggle('active', index + 1 === pageNumber);
     });
-    currentPage = pageNumber;
+    currentPage = pageNumber; window.organizer?.page(pageNumber);
     pageIndicator.textContent = `Página ${currentPage} de ${pages.length}`;
     prevPageBtn.disabled = currentPage === 1;
     nextPageBtn.disabled = currentPage === pages.length;
@@ -69,7 +69,7 @@ function openBook(characterId, linked = null) {
     currentCharacterId = character.id;
     fillCharacterData(openedCharacter);
     bookContainer.classList.remove('hidden');
-    showPage(1);
+    showPage(window.organizer?.remember(character) || 1);
     setEditMode(false);
 }
 
@@ -79,7 +79,7 @@ function closeBook() {
     cpDialog.close();
     bookContainer.classList.add('hidden');
     currentCharacterId = null;
-    openedCharacter = null;
+    openedCharacter = null; window.organizer?.tabs();
 }
 
 // Las filas antiguas a veces contienen JSON serializado dentro de JSON.
@@ -219,10 +219,10 @@ function renderLife(character, enabled) {
     };
 }
 
-function setEditMode(enabled) {
+function setEditMode(enabled, version = null) {
     if (enabled) {
         if (editMode || !canEdit(openedCharacter)) return;
-        draft = structuredClone(openedCharacter);
+        draft = structuredClone(version || openedCharacter);
     }
     editMode = enabled;
     const character = draft || openedCharacter;
@@ -244,6 +244,7 @@ function setEditMode(enabled) {
     renderGallery(character.gallery);
     renderFamilyBonds(character.family_bonds);
     renderUniqueSkills(character.unique_skills);
+    window.organizer?.paint(character);
     renderLife(character, enabled);
     cpPaint(character);
 }
@@ -254,4 +255,5 @@ window.addEventListener('beforeunload', event => {
         event.returnValue = true;
     }
 });
+
 

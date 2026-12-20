@@ -4,10 +4,11 @@ async function loadCharacters() {
     try {
         const owner = viewingUserId;
         if (!owner) return;
+        window.organizer?.reset();
         characters = [];
         renderCharacterCircles();
 
-        const { data, error } = owner === currentUser?.id
+        const { data, error } = window.organizer ? await window.organizer.library(owner) : owner === currentUser?.id
             ? await supabaseClient.from('characters')
                 .select('id,user_id,name,folder_id,order_index,personality').eq('user_id',owner)
             : await cpRead('list', owner);
@@ -38,7 +39,7 @@ async function loadCharacterDetails(characterId, owner = null) {
             : await cpDetail(characterId,owner);
         if (currentUser?.id !== actor) return;
         if (version !== navigationVersion || library !== viewingUserId) return;
-        if (error || !data) throw error || new Error('Ficha no encontrada');
+        if (error || !data || data.cp_deleted_at) throw error || new Error('Ficha no encontrada');
         if (String(data.id) !== String(characterId) || !data.user_id ||
             (owner != null && data.user_id !== owner)) throw Error('La ficha no coincide con la biblioteca.');
         if (data.cp_hidden) return showNotification('Ficha clasificada');
@@ -115,9 +116,9 @@ async function addNewCharacter(e) {
         if (error) { console.error("Error detallado:", error); throw error; }
 
         if (viewingUserId !== newCharacter.user_id) return;
-        const newCharacterId = data[0].id;
+        const newCharacterId = data[0].id; window.organizer?.clear();
         characters.push({ id: newCharacterId, user_id: currentUser.id, name,
-            image: newCharacter.image, folder_id: currentFolderId, order_index: nextOrderIndex });
+            updated_at:data[0].created_at, image: newCharacter.image, folder_id: currentFolderId, order_index: nextOrderIndex });
         renderFolders();
         renderCharacterCircles();
         hideAddCharacterDialog();
@@ -231,6 +232,7 @@ async function saveCharacter() {
             summary.name = character.name;
             summary.image = character.image;
             summary.personality = { cp_life: visibleLife(character) };
+            Object.assign(summary,{cp_state:character.cp_state,race:character.race,age:character.age,location:character.location,updated_at:new Date().toISOString()});
         }
         // El vínculo inverso requiere una segunda operación en Supabase.
         let incomplete = false;
@@ -242,6 +244,7 @@ async function saveCharacter() {
             if (!ok) incomplete = true;
         }
         resetBookState();
+        window.organizer?.saved(character);
         setEditMode(false);
         renderCharacterCircles();
         if (!incomplete) showNotification('Personaje guardado con éxito');
@@ -261,25 +264,26 @@ async function deleteCharacter() {
         return;
     }
 
-    if (confirm('¿Estás seguro de que quieres eliminar este personaje? Esta acción no se puede deshacer.')) {
+    if (confirm('¿Mover a la papelera? Podés recuperar la ficha desde la biblioteca.')) {
         try {
             saving = true;
             bookContainer.inert = true;
             const { error } = await supabaseClient
                 .from('characters')
-                .delete()
+                .update({cp_deleted_at:new Date().toISOString()})
                 .eq('id', currentCharacterId)
                 .eq('user_id', currentUser.id)
                 .select('id').single();
 
             if (error) throw error;
 
+            window.organizer?.forget(currentCharacterId);
             characters = characters.filter(c => c.id !== currentCharacterId);
             saving = false;
             resetBookState();
             closeBook();
             renderCharacterCircles();
-            showNotification('Personaje eliminado');
+            window.organizer?.removed();showNotification('Ficha en la papelera');
         } catch (error) {
             showNotification(`Error al eliminar: ${error.message}`, 'error');
         } finally {
@@ -328,4 +332,5 @@ async function updateCharacterImage(file) {
     character.image = src;
     document.getElementById('character-main-image').src = src;
 }
+
 
