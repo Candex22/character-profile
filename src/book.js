@@ -86,7 +86,7 @@ function closeBook() {
 function normalizeCharacter(row) {
     const character = { ...row };
     const lists = ['gallery', 'family_bonds', 'unique_skills'];
-    const records = ['personality', 'warrior_types', 'elements', 'subelements'];
+    const records = ['cp_state', 'personality', 'warrior_types', 'elements', 'subelements'];
     for (const key of [...lists, ...records]) {
         let value = row[key];
         try {
@@ -119,13 +119,14 @@ function fillCharacterData(character) {
     document.getElementById('character-name').textContent = character.name;
 
     const mainImage = document.getElementById('character-main-image');
-    mainImage.src = character.image || '/api/placeholder/200/200';
+    mainImage.removeAttribute('src');
     mainImage.classList.add('clickable-image');
 
     const newMainImage = mainImage.cloneNode(true);
     mainImage.parentNode.replaceChild(newMainImage, mainImage);
+    cpMedia.show(newMainImage,character.image);
     newMainImage.addEventListener('click', () => {
-        if (!editMode && newMainImage.src) openLightbox(newMainImage.src);
+        if (!editMode && openedCharacter?.image) cpMedia.zoom(openedCharacter.image);
     });
 
     displayField(document.getElementById('character-age'), character.age, '—');
@@ -247,6 +248,7 @@ function setEditMode(enabled, version = null) {
     window.organizer?.paint(character);
     renderLife(character, enabled);
     cpPaint(character);
+    cpEditor.begin(character,enabled,version);
 }
 
 window.addEventListener('beforeunload', event => {
@@ -255,5 +257,6 @@ window.addEventListener('beforeunload', event => {
         event.returnValue = true;
     }
 });
+
 
 

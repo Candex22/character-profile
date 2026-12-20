@@ -16,12 +16,12 @@ function renderGallery(gallery) {
 
         const img = document.createElement('img');
         img.loading = 'lazy';
-        img.src = image || '/api/placeholder/180/180';
+        cpMedia.show(img,image,true);
         img.alt = 'Imagen de galería';
         img.classList.add('clickable-image');
 
         img.addEventListener('click', () => {
-            if (!editMode) openLightbox(img.src);
+            if (!editMode) cpMedia.zoom(image);
         });
 
         galleryItem.appendChild(img);
@@ -58,3 +58,4 @@ function removeGalleryImage(index) {
     character.gallery.splice(index, 1);
     renderGallery(character.gallery);
 }
+

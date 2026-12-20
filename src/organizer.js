@@ -225,6 +225,8 @@ async function instantiate(source,title){
  busy=true;
  try{
    const row={...structuredClone(source),user_id:actor,name,folder_id:currentFolderId,order_index:characters.length,family_bonds:[],cp_visibility:{all:{mode:'private',users:[]}}};
+   await cpMedia.pack(row);
+   if(currentUser?.id!==row.user_id)return;
    const {data,error}=await supabaseClient.from('characters').insert([row]).select().single();
    if(error)throw error;
    if(currentUser?.id!==row.user_id||viewingUserId!==row.user_id)return;
@@ -240,25 +242,7 @@ X('xmore').onclick=async()=>{
    if(!ready)return report(Error('No se pudieron cargar las preferencias'));
    prefs.templates.push({name,data:copy(c,true)});persistX();modalX.close();showNotification('Plantilla creada')
  });
- const note=cpNode('p','Cargando versiones…',p);
- const {data,error}=await supabaseClient.from('cp_versions').select('title,slot,saved_at').eq('character_id',c.id).eq('user_id',actor).order('saved_at',{ascending:false});
- if(!note.isConnected||c!==openedCharacter)return;
- if(error){note.textContent=error.message;return}
- note.textContent=data.length?'Últimas 10 versiones de texto, rasgos, habilidades y estado. Se conservan los vínculos, la galería, el retrato y los permisos actuales.':'Sin versiones anteriores. El historial empieza con tu próxima edición.';
- for(const v of data){
-   const row=rowX(p,v.title+' · '+new Date(v.saved_at).toLocaleString('es-AR'));
-   cpButton('Revisar',row,async()=>{
-     const {data:entry,error}=await supabaseClient.from('cp_versions').select('snapshot').eq('character_id',c.id).eq('slot',v.slot).eq('saved_at',v.saved_at).single();
-     if(error)return report(error);
-     if(c!==openedCharacter||!canEdit(c)||!modalX.open)return;
-     const old=entry.snapshot;
-     if(!confirm('¿Abrir esta versión como borrador? Podés revisarla y elegir Guardar o descartarla.'))return;
-     modalX.close();
-     const fields=Object.keys(old).filter(k=>Object.hasOwn(c,k)&&!['id','user_id','folder_id','order_index','cp_deleted_at','cp_visibility','family_bonds','relations','image','gallery','created_at','updated_at'].includes(k));
-     const restored=normalizeCharacter({...c,...Object.fromEntries(fields.map(k=>[k,old[k]]))});
-     fillCharacterData(restored);setEditMode(true,restored);
-   })
- }
+ await cpEditor.history(c,p,rowX,panelX,()=>X('xmore').click()).catch(report);
 };
 X('xtpl').onclick=()=>{
  const p=panelX('Plantillas');
@@ -272,3 +256,4 @@ window.organizer={reset,library,select,paint,decorate:decorateX,remember,forget,
  tabs:renderTabsX,page:n=>{if(currentCharacterId&&tabsX.has(currentCharacterId))tabsX.set(currentCharacterId,n)},
  saved:c=>{if(tabs.has(c.id))tabs.get(c.id).name=c.name;refresh()}};
 })();
+

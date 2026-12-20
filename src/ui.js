@@ -178,7 +178,7 @@ async function loadPortraits(images) {
                     item.summary.personality = { cp_life: visibleLife(row) };
                     paintLifePortrait(item.img, visibleLife(item.summary));
                 }
-                if (row.image) item.img.src = row.image;
+                if (row.image) cpMedia.show(item.img,row.image,true);
             }
         } catch (error) {
             showNotification('No se pudieron cargar algunos retratos.', 'error');
@@ -240,7 +240,7 @@ function renderCharacterCircles() {
         }
 
         const img = document.createElement('img');
-        img.src = character.image || '/api/placeholder/150/150';
+        cpMedia.show(img,character.image,true);
         img.alt = character.name;
         paintLifePortrait(img, visibleLife(character));
         if (character.image === undefined) {
@@ -345,4 +345,5 @@ async function reorderCharacters(draggedId, targetId) {
         showNotification(`Error al guardar el orden: ${error.message}`, 'error');
     }
 }
+
 
