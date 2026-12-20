@@ -2447,3 +2447,38 @@ html {scroll-padding:90px 0 calc(112px + env(safe-area-inset-bottom))}
     .cp-nav button {padding:6px}
 }
 
+
+
+#desk{max-width:1040px;margin:16px auto;color:#ede3ff;padding:0 8px}
+.xrow,.xtabs,.xpills{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.xtabs{flex-wrap:nowrap;overflow:auto;max-width:100%;scrollbar-width:thin}
+.xtabs span{display:flex;flex:none;margin-bottom:7px}
+.xtabs span button:first-child{border-radius:10px 0 0 10px;max-width:180px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.xtabs span button:last-child{border-radius:0 10px 10px 0}
+#desk :is(input,button,select),#xmodal button,.xcard :is(input,button,select),#xinner button,.xrestore{border:1px solid #c8b0e455;border-radius:10px;padding:9px 12px;background:#412e5c;color:#faf5ff;font:14px system-ui;cursor:pointer;min-width:0}
+#desk #xq{background:#fffaff;color:#35244d;flex:1 1 265px;cursor:text}
+#desk button:hover,#desk button[aria-expanded=true],#xinner button:hover,#xinner button.active{background:#815aae}
+#desk #xcount{margin:10px 0;color:#dfcdeb;flex:1;font:13px system-ui}
+#desk #xclear{padding:3px 9px}
+#xfilters:not([hidden]),.xgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px;margin:12px 0}
+#xfilters label,.xgrid label{display:grid;gap:4px;min-width:0;font:600 12px system-ui}
+.xcard{background:#f0eaf7;border:1px solid #e2d5f0;border-radius:14px;padding:16px;margin-bottom:18px;color:#442963}
+.xcard :is(input,select){background:white;color:#432761;border-color:#d3c1e7;width:100%;cursor:auto}
+.xgrid span{font:16px Georgia;overflow-wrap:anywhere;white-space:pre-wrap}
+.xcard button,#xmodal button,#xinner button{background:#654491;padding:7px 10px}
+.xcard input[type=color]{width:50px;height:36px;padding:3px}
+.xpill,.xmeta{display:inline-block;border-radius:12px;font:12px/1.4 system-ui;padding:3px 8px;margin:3px 2px;overflow-wrap:anywhere;max-width:100%;background:#e8def6;color:#382353}
+.xmeta{display:block;background:none;color:#e9dcfe;padding:0}
+.xstar{position:absolute;left:0;top:0;border:1px solid #d6bdec;border-radius:50%;background:#382051;color:#ffdc8b;font:22px/30px Georgia;width:33px;cursor:pointer}
+#xmodal{margin:auto;background:#faf7ff;border:0;border-radius:18px;padding:22px;width:min(94vw,530px);color:#412658;max-height:85vh}
+#xmodal::backdrop{background:#160b27ae}
+#xmodal .xrow{padding:10px 0;border-bottom:1px solid #dfd2ec}
+#xmodal strong,#xmodal span{flex:1;overflow-wrap:anywhere}
+#xinner{flex:1;min-width:0}
+#xinner span{margin:0}
+#xinner button{padding:5px;font-size:12px}
+@media(max-width:650px){#xinner{order:6;flex-basis:100%}.book .book-controls{flex-wrap:wrap}#desk #xq{flex-basis:100%}#desk :is(button,select){font-size:13px;padding:8px}.xcard{padding:10px}}
+.demo-note{padding-bottom:110px} .book .book-controls{flex-shrink:0} #xinner{overflow-x:auto} .xgrid label input{box-sizing:border-box} @media(max-width:650px){.book{max-width:98vw}.xgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.xgrid input{padding:8px 4px}.xgrid span{font-size:14px}.xcard{margin:0 0 16px}.xcard .xrow{gap:4px}.xcard .xrow button{padding:6px;font-size:12px}}
+#desk[hidden],#xmore[hidden],#xtpl[hidden],#xclear[hidden]{display:none!important} #desk {padding-bottom:6px} .xgrid input{max-width:100%} .xcard .xrow input{min-width:0} #xmodal p{margin:14px 0} #xinner{overflow-x:auto} .book .book-controls{flex-shrink:0}
+
+.info-item[hidden]{display:none!important} .xgrid label{overflow-wrap:anywhere} #xmodal .xrow{flex-wrap:wrap} #xmodal .xrow span{min-width:125px} #desk input[type=search]{cursor:text}
