@@ -45,7 +45,7 @@ const SUBELEMENT_LABELS = {
     cristal: 'Cristal',
     lava: 'Lava',
     barro: 'Barro',
-    madera: 'Madera',
+    madera: 'Madera', planta:'Planta',
     vapor: 'Vapor',
     tormenta: 'Tormenta',
     plasma: 'Plasma'
@@ -54,20 +54,7 @@ const SUBELEMENT_LABELS = {
 // ---------- Habilidades: Disponibilidad dinámica (modo edición) ----------
 
 function updateSubelementAvailability() {
-    const selectedElements = new Set(
-        Array.from(document.querySelectorAll('.element-checkbox:checked')).map(el => el.dataset.element)
-    );
-
-    document.querySelectorAll('.subelement-checkbox').forEach(checkbox => {
-        const requires = (checkbox.dataset.requires || '').split(',').map(s => s.trim()).filter(Boolean);
-        const requirementMet = requires.every(req => selectedElements.has(req));
-
-        checkbox.disabled = !editMode || !requirementMet;
-        if (!requirementMet) checkbox.checked = false;
-
-        const option = checkbox.closest('.subelement-option');
-        if (option) option.classList.toggle('unavailable', !requirementMet);
-    });
+    document.querySelectorAll('.subelement-checkbox').forEach(i=>{i.disabled=!editMode;i.closest('.subelement-option')?.classList.remove('unavailable')});
 }
 
 function updateWarriorSubtypeAvailability() {
@@ -154,7 +141,7 @@ function syncSkillsViewFromInputs() {
     const manaControlInput = document.getElementById('mana-control-input');
     const manaControlDisplay = document.getElementById('mana-control-display');
     if (manaControlDisplay) {
-        manaControlDisplay.textContent = `${manaControlInput ? (manaControlInput.value || 0) : 0}%`;
+        manaControlDisplay.textContent = manaControlInput?.value ? manaControlInput.value+'%' : '—';
     }
 
     // Tipo de guerrero
@@ -200,7 +187,7 @@ function fillSkills(character) {
     if (manaTypeSelect) manaTypeSelect.value = character.mana_type || '';
 
     const manaControlInput = document.getElementById('mana-control-input');
-    if (manaControlInput) manaControlInput.value = character.mana_control ?? 0;
+    if (manaControlInput) manaControlInput.value = character.mana_control ?? '';
 
     // Tipo de guerrero
     const warriorTypes = character.warrior_types;
@@ -241,9 +228,7 @@ function collectSkillsData(character) {
     character.mana_type = manaTypeSelect && manaTypeSelect.value ? manaTypeSelect.value : null;
 
     const manaControlInput = document.getElementById('mana-control-input');
-    character.mana_control = manaControlInput
-        ? Math.max(0, Math.min(100, parseInt(manaControlInput.value) || 0))
-        : 0;
+    character.mana_control = manaControlInput?.value ? Math.min(100,Math.max(0,Math.round(+manaControlInput.value))) : null;
 
     const warriorTypes = {};
     document.querySelectorAll('.warrior-category-checkbox').forEach(checkbox => {
@@ -257,13 +242,13 @@ function collectSkillsData(character) {
     });
     character.warrior_types = warriorTypes;
 
-    const elements = {};
+    const elements = {...character.elements};
     document.querySelectorAll('.element-checkbox').forEach(checkbox => {
         elements[checkbox.dataset.element] = checkbox.checked;
     });
     character.elements = elements;
 
-    const subelements = {};
+    const subelements = {...character.subelements};
     document.querySelectorAll('.subelement-checkbox').forEach(checkbox => {
         subelements[checkbox.dataset.subelement] = checkbox.checked;
     });

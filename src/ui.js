@@ -188,7 +188,7 @@ async function loadPortraits(images) {
 
 // Use only values visible in the current account's projection.
 function visibleLife(character) {
-    if (character.cp_hidden || character.cp_blocked?.includes('traits')) return '';
+    if (character.cp_hidden) return '';
     let traits = character.personality;
     try {
         for (let i = 0; i < 2 && typeof traits === 'string'; i++) traits = JSON.parse(traits);

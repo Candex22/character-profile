@@ -92,18 +92,13 @@ async function addNewCharacter(e) {
 
     try {
         const defaultPersonality = {};
-        for (let i = 1; i <= 18; i++) {
-            const slider = document.getElementById(`trait-${i}`);
-            if (slider) defaultPersonality[slider.getAttribute('data-trait')] = 50;
-        }
-
         const nextOrderIndex = characters.filter(c => (c.folder_id || null) === (currentFolderId || null)).length;
 
         const newCharacter = {
             user_id: currentUser.id,
             name,
             image: selectedImage(newCharacterImagePreview),
-            personality: defaultPersonality,
+            personality: defaultPersonality, mana_control:null,emotion_anger:null,emotion_joy:null,emotion_fear:null,emotion_sadness:null,emotion_surprise:null,emotion_disgust:null,
             gallery: [],
             folder_id: currentFolderId,
             order_index: nextOrderIndex
@@ -177,7 +172,7 @@ function cpCollect(source) {
     // Espectro emocional
     const emotions = ['anger', 'joy', 'fear', 'sadness', 'surprise', 'disgust'];
     emotions.forEach(e => {
-        character[`emotion_${e}`]    = parseInt(document.getElementById(`emotion-${e}`).value);
+        if(!window.atlas)character[`emotion_${e}`]    = parseInt(document.getElementById(`emotion-${e}`).value);
         character[`${e}_expression`] = document.getElementById(`${e}-expression`).textContent;
     });
 
@@ -189,7 +184,7 @@ function cpCollect(source) {
     // Página 3: Rasgos (sliders)
     const personality = { ...character.personality };
     document.querySelectorAll('.personality-slider').forEach(slider => {
-        personality[slider.getAttribute('data-trait')] = parseInt(slider.value);
+        if(!window.atlas)personality[slider.getAttribute('data-trait')] = parseInt(slider.value);
     });
     character.personality = personality;
 
@@ -323,7 +318,7 @@ window.cpMedia = (() => {
             }
         }catch(e){started.delete(actor);showNotification(e.message||'Optimización pendiente.','error')}
     }
-    return { migrate,show,zoom,store,pack,legacy,isRef };
+    return { signed,migrate,show,zoom,store,pack,legacy,isRef };
 })();
 const cpEditor = (() => {
     const groups = {
@@ -343,7 +338,10 @@ const cpEditor = (() => {
         'Privacidad':'cp_visibility'
     };
     const labels = {name:'Nombre',age:'Edad',birthday:'Nacimiento',race:'Raza',occupation:'Ocupación',origin:'Origen',location:'Ubicación',cp_state:'Situación',story:'Historia',image:'Retrato',gallery:'Galería',personality:'Rasgos y estado vital',cp_life:'Estado vital',scene:'Situación',physical:'Estado físico',availability:'Disponibilidad',mood:'Ánimo',company:'Compañía',event:'Último acontecimiento',goal:'Objetivo',romantic:'Situación sentimental',tagsX:'Etiquetas',hair_color:'Color de pelo',height:'Altura',weight:'Peso',primary_need:'Necesidad',root_belief:'Creencia',greatest_fear:'Temor',priorities:'Prioridades',family_bonds:'Vínculos',cp_visibility:'Privacidad'};
-    const section = new Map(Object.entries(groups).flatMap(([label,fields])=>fields.split(' ').map(k=>[k,label])));
+    for(const [k,title] of Object.entries({state:'Estado actual',personal:'Identidad',appearance:'Apariencia',voice:'Voz',core:'Núcleo interno',emotions:'Emociones',triggers:'Emociones',traits:'Rasgos y estado vital',family:'Familia',bonds:'Vínculos',mana:'Habilidades',warrior:'Habilidades',elements:'Habilidades',unique:'Habilidades',story:'Historia',gallery:'Galería'})){
+ const field='cp_'+k+'_data';groups[title]=(groups[title]?groups[title]+' ':'')+field;labels[field]=title+' · Detalles'
+ }
+ const section = new Map(Object.entries(groups).flatMap(([label,fields])=>fields.split(' ').map(k=>[k,label])));
     const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
     const byId=id=>document.getElementById(id);
     const fail=e=>showNotification(e.message||String(e),'error');
@@ -409,7 +407,7 @@ const cpEditor = (() => {
     async function save(keys=null) {
         const target=editableDraft();
         if(!target)return;
-        if(pendingImages)return fail(Error('Esperá a que terminen de cargar las imágenes.'));
+        if(pendingImages||window.atlas?.busy)return fail(Error('Esperá a que terminen de cargar las imágenes.'));
         const pending=changes(), patch={};
         for(const k of keys||Object.keys(pending)){
             if(Object.hasOwn(pending,k)){patch[k]=pending[k];delete pending[k]}
@@ -423,7 +421,7 @@ const cpEditor = (() => {
         const actor=currentUser.id,id=target.id,base=openedCharacter;
         saving=true;bookContainer.inert=true;
         try{
-            await cpMedia.pack(patch);
+            await window.atlas?.pack(patch);await cpMedia.pack(patch);
             if(actor!==currentUser?.id||openedCharacter!==base)return;
             let query=supabaseClient.from('characters').update(patch).eq('id',id).eq('user_id',actor).is('cp_deleted_at',null);
             query=base.updated_at?query.eq('updated_at',base.updated_at):query.is('updated_at',null);
@@ -479,7 +477,7 @@ const cpEditor = (() => {
             if(k==='image'||k==='gallery'||(typeof v==='string'&&(cpMedia.legacy(v)||cpMedia.isRef(v)))){
                 const media=Array.isArray(v)?v:v?[v]:[];
                 if(!media.length)cpNode('span','Sin imagen',col);
-                media.forEach(ref=>cpMedia.show(cpNode('img',null,col),ref,true));
+                media.forEach(ref=>cpMedia.show(cpNode('img',null,col),ref?.src||ref,true));
             }else cpNode('span',format(v).replace(/data:image\/[^\s]+/g,'[imagen]'),col);
         }
     }

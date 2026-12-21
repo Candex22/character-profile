@@ -85,7 +85,7 @@ function closeBook() {
 // Las filas antiguas a veces contienen JSON serializado dentro de JSON.
 function normalizeCharacter(row) {
     const character = { ...row };
-    const lists = ['gallery', 'family_bonds', 'unique_skills'];
+    const lists = [...cpSections.map(([k])=>'cp_'+k+'_data'),'gallery', 'family_bonds', 'unique_skills'];
     const records = ['cp_state', 'personality', 'warrior_types', 'elements', 'subelements'];
     for (const key of [...lists, ...records]) {
         let value = row[key];
@@ -97,7 +97,7 @@ function normalizeCharacter(row) {
             value ??= list ? [] : {};
             if (typeof value !== 'object' || Array.isArray(value) !== list) throw new Error();
             if (list && value.some(item => key === 'gallery'
-                ? typeof item !== 'string'
+                ? typeof item !== 'string' && typeof item?.src !== 'string'
                 : !item || typeof item !== 'object' || Array.isArray(item))) throw new Error();
             character[key] = value;
         } catch {
@@ -130,7 +130,7 @@ function fillCharacterData(character) {
     });
 
     displayField(document.getElementById('character-age'), character.age, '—');
-    displayField(document.getElementById('character-birthday'), character.birthday, 'DD/MM/YYYY');
+    displayField(document.getElementById('character-birthday'), character.birthday, 'Día / mes / año');
     displayField(document.getElementById('character-occupation'), character.occupation, '—');
     displayField(document.getElementById('character-race'), character.race, '—');
     displayField(document.getElementById('character-origin'), character.origin, '—');
@@ -242,11 +242,12 @@ function setEditMode(enabled, version = null) {
         s.disabled = !enabled;
     });
     setSkillsEditMode(enabled);
-    renderGallery(character.gallery);
+    if(!window.atlas)renderGallery(character.gallery);
     renderFamilyBonds(character.family_bonds);
-    renderUniqueSkills(character.unique_skills);
+    if(!window.atlas)renderUniqueSkills(character.unique_skills);
     window.organizer?.paint(character);
     renderLife(character, enabled);
+    window.atlas?.paint(character);
     cpPaint(character);
     cpEditor.begin(character,enabled,version);
 }

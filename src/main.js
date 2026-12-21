@@ -40,7 +40,7 @@ function setupEventListeners() {
 
     // Galería
     addGalleryImageBtn.addEventListener('click', () => galleryImageUpload.click());
-    galleryImageUpload.addEventListener('change', addGalleryImage);
+    galleryImageUpload.addEventListener('change', window.atlas?e=>atlas.upload(e.target):addGalleryImage);
 
     // Vínculos familiares
     const addFamilyBondBtn = document.getElementById('add-family-bond-btn');
@@ -50,13 +50,14 @@ function setupEventListeners() {
     document.getElementById('bond-linked-character').addEventListener('change', handleBondLinkedCharacterChange);
 
     // Habilidades únicas
-    if (addUniqueSkillBtn) addUniqueSkillBtn.addEventListener('click', showAddUniqueSkillDialog);
+    if(window.atlas)addUniqueSkillBtn.addEventListener('click',()=>atlas.addSkill());else {if (addUniqueSkillBtn) addUniqueSkillBtn.addEventListener('click', showAddUniqueSkillDialog);
     cancelAddUniqueSkillBtn.addEventListener('click', hideAddUniqueSkillDialog);
     newUniqueSkillForm.addEventListener('submit', addNewUniqueSkill);
     uniqueSkillImageInput.addEventListener('change', (e) => {
         previewImage(e.target, uniqueSkillImagePreview);
     });
 
+    }
     // Sliders de personalidad
     document.querySelectorAll('.personality-slider').forEach(slider => {
         slider.addEventListener('input', function () { /* feedback visual si se necesita */ });

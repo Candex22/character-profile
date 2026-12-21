@@ -19,7 +19,7 @@ const cpSections = [["personal",1,"Información personal"],
     ["unique",6,"Habilidades únicas"],
     ["story",7,"Historia"],
     ["gallery",8,"Galería"]];
-const cpPages = ['Información','Personalidad','Rasgos','Familia','Habilidades','Habilidades únicas','Historia','Galería'];
+const cpPages = ['Información','Personalidad','Rasgos','Relaciones','Habilidades','Habilidades únicas','Historia','Galería'];
 const cpModes = {inherit:'Heredar',public:'Público',og:'OGuser y superiores',mod:'Moderador y Admin',
     admin:'Admin',private:'Privado',custom:'Personalizado'};
 
@@ -176,7 +176,7 @@ function cpPrivacy(initial) {
             scope.add(new Option('Página '+(i+1)+' · '+name,'p'+(i+1)));
             for (const [k,p,n] of cpSections) if (p===i+1) scope.add(new Option('↳ '+n,k));
         });
-        scope.value=initial;
+        scope.add(new Option('Estado vital (hereda de Rasgos)','life'));scope.value=initial;
         const mode = cpNode('select',null,cpDialog);
         mode.setAttribute('aria-label','Visibilidad');
         const list = cpNode('div',null,cpDialog);
@@ -252,3 +252,4 @@ cpPreview.onclick=()=>{
         }
     });
 };
+
