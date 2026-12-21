@@ -2633,3 +2633,7 @@ html {scroll-padding:90px 0 calc(112px + env(safe-area-inset-bottom))}
 .axhost:has(>.axgrid) input[type=number]{max-width:100%}
 .axphoto .axgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
 
+/* Mantener el encuadre del libro al buscar durante el cambio de página. */
+.book .book-page-container {overflow:clip}
+.book .book-page:not(.active){pointer-events:none;visibility:hidden}
+.book .book-page.active{visibility:visible}
