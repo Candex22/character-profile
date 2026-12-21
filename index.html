@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Copipedia</title>
     <link rel="shortcut icon" href="/favicon.ico" />
-    <link rel="stylesheet" href="styles.css?v=version2">
+    <link rel="stylesheet" href="styles.css?v=atlas1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#261c3c">
@@ -75,7 +75,7 @@
             <div id="book-container" class="book-container hidden">
                 <!-- Contenido del libro -->
                 <div class="book">
-                    <div class="book-controls"><div id="xinner" class="xtabs"></div><button id="xmore" hidden class="book-control" style="width:auto;padding:6px">Opciones</button>
+                    <div class="book-controls"><div class="axfind"><input type="search" id="axsearch" placeholder="Buscar en la ficha" aria-label="Buscar en la ficha"><button type="button" id="axgo">Buscar</button></div><div id="xinner" class="xtabs"></div><button id="xmore" hidden class="book-control" style="width:auto;padding:6px">Opciones</button>
                         <button id="close-book" aria-label="Cerrar ficha" title="Cerrar ficha" class="book-control"><i class="fas fa-times"></i></button>
                         <button id="edit-character" aria-label="Editar" title="Editar" class="book-control"><i class="fas fa-edit"></i></button>
                         <button type="button" id="cp-pick" class="book-control" title="Elegir secciones para guardar" hidden>Por sección</button>
@@ -115,7 +115,7 @@
                                             <option>Muerto</option>
                                             <option>Desconocido</option>
                                         </select>
-                                        <small id="life-note" hidden>Comparte la privacidad de Rasgos de personalidad. Podés cambiarlo en cualquier momento.</small>
+                                        <small id="life-note" hidden>Podés cambiarlo en cualquier momento. En Privacidad tiene su propio permiso y, por defecto, hereda el de Rasgos.</small>
                                     </section>
                                     <div class="info-section">
                                         <h3>Información Personal</h3>
@@ -136,7 +136,7 @@
                                                     contenteditable="false">—</span>
                                             </div>
                                             <div class="info-item">
-                                                <span class="info-label">Raza:</span>
+                                                <span class="info-label">Raza o especie</span>
                                                 <span id="character-race" class="editable"
                                                     contenteditable="false">—</span>
                                             </div>
@@ -472,7 +472,7 @@
                                         <label class="trait-right">Disruptivo</label>
                                     </div>
                                     <div class="personality-trait">
-                                        <label class="trait-left">Multitasking</label>
+                                        <label class="trait-left">Multitarea</label>
                                         <input type="range" min="0" max="100" value="50" class="personality-slider"
                                             id="trait-8" data-trait="multitasking_enfoque">
                                         <label class="trait-right">Enfoque profundo</label>
@@ -541,11 +541,11 @@
                             </div>
                         </div>
 
-                        <!-- Página 4: Vínculos Familiares -->
+                        <!-- Página 4: Vínculos y relaciones -->
                         <div class="book-page" id="page-4">
                             <div class="info-section">
                                 <div class="character-title">
-                                    <h2>Vínculos Familiares</h2>
+                                    <h2>Vínculos y relaciones</h2>
                                 </div>
 
                                 <!-- Bloque 1: Relaciones Generales -->
@@ -578,9 +578,13 @@
                                             <i class="fas fa-plus"></i> Añadir vínculo
                                         </button>
                                     </div>
-                                    <div id="family-bonds-container" class="family-bonds-container">
+                                                                        <div class="vb-toolbar">
+                                        <select id="vb-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
+                                        <button id="vb-tree" type="button">Árbol genealógico</button>
+                                    </div>
+<div id="family-bonds-container" class="family-bonds-container">
                                         <!-- Los vínculos se generarán dinámicamente aquí -->
-                                        <p class="empty-placeholder">No hay vínculos familiares añadidos.</p>
+                                        <p class="empty-placeholder">No hay vínculos añadidos.</p>
                                     </div>
                                 </div>
                             </div>
@@ -781,7 +785,7 @@
                                                     Barro <span class="subelement-req">(Agua + Tierra)</span>
                                                 </label>
                                                 <label class="checkbox-option subelement-option">
-                                                    <input type="checkbox" id="subelement-madera"
+                                                    <input type="checkbox" id="subelement-planta" class="subelement-checkbox" data-subelement="planta"> Planta</label><label class="checkbox-option subelement-option"><input type="checkbox" id="subelement-madera"
                                                         class="subelement-checkbox" data-subelement="madera"
                                                         data-requires="agua,tierra">
                                                     Madera <span class="subelement-req">(Agua + Tierra)</span>
@@ -854,7 +858,7 @@
                                 <button id="add-gallery-image-btn" class="small-action-button hidden">
                                     <i class="fas fa-plus"></i> Añadir imagen
                                 </button>
-                                <input type="file" id="gallery-image-upload" accept="image/*" class="hidden">
+                                <input type="file" id="gallery-image-upload" multiple accept="image/*" class="hidden">
                             </div>
                         </div>
                     </div>
@@ -1000,67 +1004,83 @@
     </div>
 
     <!-- Diálogo para añadir vínculo familiar -->
-    <div id="add-family-bond-dialog" class="dialog-overlay hidden">
-        <div class="dialog large-dialog">
-            <h2>Nuevo Vínculo Familiar</h2>
-            <form id="new-family-bond-form">
-                <div class="form-group">
-                    <label for="bond-name">Nombre del familiar:</label>
-                    <input type="text" id="bond-name" required>
+        <dialog id="add-family-bond-dialog" class="vb-dialog" aria-labelledby="vb-title">
+        <form id="new-family-bond-form">
+            <div class="vb-bar"><h2 id="vb-title">Nuevo vínculo</h2>
+                <button type="button" id="cancel-add-bond">Cancelar</button></div>
+            <div class="vb-form">
+                <label>Personaje vinculado<select id="bond-linked-character"></select></label>
+                <label>Nombre<input id="bond-name" required maxlength="120"></label>
+                <fieldset class="vb-wide"><legend>Categorías · podés elegir varias</legend><div id="vb-categories"></div></fieldset>
+                <div class="vb-roles"><strong id="bond-relationship-title">Vínculo desde esta ficha</strong>
+                    <details aria-labelledby="bond-relationship-title"><summary></summary><input type="hidden" id="bond-relationship">
+                        <div class="vb-search"><input type="search" maxlength="80" placeholder="Buscar o crear rol" aria-label="Buscar o crear rol"><button type="button">Agregar</button></div>
+                        <div class="vb-list"></div><button type="button" class="vb-done">Listo</button>
+                    </details></div>
+                <label>Visibilidad del vínculo<select id="vb-access"><option value="">Heredar del apartado</option><option value="og">OGuser y superiores</option><option value="mod">Moderador y Admin</option><option value="private">Privado</option></select></label><label>Estado actual<input id="vb-state" list="vb-states" placeholder="En crisis, estable, en duda…"></label>
+                <datalist id="vb-states"></datalist>
+                <div id="vb-pair" class="vb-wide" hidden>
+                    <label class="vb-check"><input type="checkbox" id="vb-reciprocal"> Crear también el vínculo inverso al guardar</label>
+                    <small class="vb-help">Solo se refleja el nombre y el vínculo inicial. Cada ficha guarda sus propios detalles, métricas e historial.</small>
+                    <div class="vb-roles" id="vb-reverse-box"><strong id="bond-reverse-relationship-title">Cómo te ve el otro personaje</strong>
+                    <details aria-labelledby="bond-reverse-relationship-title"><summary></summary><input type="hidden" id="bond-reverse-relationship">
+                        <div class="vb-search"><input type="search" maxlength="80" placeholder="Buscar o crear rol" aria-label="Buscar o crear rol"><button type="button">Agregar</button></div>
+                        <div class="vb-list"></div><button type="button" class="vb-done">Listo</button>
+                    </details></div>
                 </div>
-                <div class="form-group">
-                    <label for="bond-linked-character">Vincular con un personaje existente (opcional):</label>
-                    <select id="bond-linked-character">
-                        <option value="">Ninguno (solo texto)</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="bond-relationship">Vínculo:</label>
-                    <input type="text" id="bond-relationship" placeholder="Ej: Madre, Hermano, Tío..." required>
-                </div>
-                <div class="form-group hidden" id="bond-reverse-relationship-group">
-                    <label for="bond-reverse-relationship">Cómo te ve el otro personaje (opcional):</label>
-                    <input type="text" id="bond-reverse-relationship" placeholder="Ej: Hijo, Hermana, Sobrino...">
-                </div>
-                <div class="form-group">
-                    <label>Métricas de relación (0-10):</label>
-                    <div class="bond-metrics">
-                        <div class="metric-input">
-                            <label for="bond-affinity">Afinidad:</label>
-                            <input type="number" id="bond-affinity" min="0" max="10" value="5">
-                        </div>
-                        <div class="metric-input">
-                            <label for="bond-trust">Confianza:</label>
-                            <input type="number" id="bond-trust" min="0" max="10" value="5">
-                        </div>
-                        <div class="metric-input">
-                            <label for="bond-admiration">Admiración:</label>
-                            <input type="number" id="bond-admiration" min="0" max="10" value="5">
-                        </div>
-                        <div class="metric-input">
-                            <label for="bond-influence">Influencia:</label>
-                            <input type="number" id="bond-influence" min="0" max="10" value="5">
-                        </div>
-                        <div class="metric-input">
-                            <label for="bond-dependence">Dependencia:</label>
-                            <input type="number" id="bond-dependence" min="0" max="10" value="5">
-                        </div>
+                <fieldset class="vb-wide" id="vb-family">
+                    <legend>Familia y linaje</legend>
+                    <div class="vb-form">
+                        <label>Esta persona es mi…<select id="vb-kin"></select></label>
+                        <label>Filiación<select id="vb-origin"></select></label>
+                        <label>Reconocimiento familiar<select id="vb-recognition"></select></label>
+                        <label>Pertenencia al linaje<select id="vb-lineage"></select></label>
+                        <label>Derecho a herencia<select id="vb-inherit"></select></label>
+                        <label>Derecho sucesorio<select id="vb-succession"></select></label>
+                        <label>Orden sucesorio<input type="number" min="1" step="1" id="vb-rank" placeholder="Sin definir"></label>
                     </div>
-                </div>
-                <div class="form-group">
-                    <label for="bond-notes">Notas adicionales:</label>
-                    <textarea id="bond-notes" rows="4"
-                        placeholder="Descripción de la relación, dinámicas, eventos importantes..."></textarea>
-                </div>
-                <div class="dialog-buttons">
-                    <button type="button" id="cancel-add-bond" class="button secondary">Cancelar</button>
-                    <button type="submit" class="button primary">Añadir Vínculo</button>
-                </div>
-            </form>
+                    <small id="vb-subject"></small>
+                    <div id="vb-birth" class="vb-form">
+                        <strong class="vb-wide" id="vb-birth-title"></strong>
+                        <label>Número de parto<input id="vb-delivery" type="number" min="1" step="1" placeholder="Ej. 3"></label>
+                        <label>Lugar dentro de ese parto<input id="vb-position" type="number" min="1" step="1" placeholder="Ej. 5"></label>
+                    </div>
+                </fieldset>
+                <fieldset class="vb-wide vb-form" id="vb-romance">
+                    <legend>Relación romántica</legend>
+                    <label>Correspondencia<select id="vb-feeling"></select></label>
+                    <label>Exclusividad<select id="vb-exclusive"></select></label>
+                    <label>Reconocimiento público<select id="vb-public"></select></label>
+                    <label>Compromiso<input id="vb-promise" placeholder="Sin definir"></label>
+                </fieldset>
+                <fieldset class="vb-wide"><legend>Métricas de esta ficha · 0 a 10</legend><div id="vb-metrics"></div></fieldset>
+                <label class="vb-wide">Notas y percepción<textarea id="bond-notes" rows="3"></textarea></label>
+                <fieldset class="vb-wide vb-form"><legend>Historial</legend>
+                    <label>Fecha dentro del rol<input id="vb-date" placeholder="Ej. Día 12 del mes 13"></label>
+                    <label>Acontecimiento<input id="vb-event" placeholder="Ej. Reencuentro"></label>
+                    <label class="vb-wide">Qué pasó y cómo lo vivió<textarea id="vb-detail" rows="2"></textarea></label>
+                </fieldset>
+            </div>
+            <p class="vb-help">El historial y las notas comparten la privacidad de Vínculos individuales. Los cambios se confirman al guardar la ficha.</p>
+            <button class="vb-primary" type="submit">Aplicar al borrador</button>
+        </form>
+    </dialog>
+    <dialog id="vb-tree-panel" class="vb-dialog" aria-labelledby="vb-tree-title">
+        <div class="vb-bar"><h2 id="vb-tree-title">Árbol genealógico</h2><button type="button" id="vb-close">Cerrar</button></div>
+        <div class="vb-toolbar">
+            <select id="vb-mode" aria-label="Tipo de árbol">
+                <option value="all">Familia completa</option><option value="blood">Filiación biológica</option>
+                <option value="succession">Sucesión</option>
+            </select>
+            <button type="button" id="vb-less" aria-label="Alejar">−</button><button type="button" id="vb-center">Centrar</button><button type="button" id="vb-more" aria-label="Acercar">+</button>
         </div>
-    </div>
-
-    <!-- Lightbox para ver imágenes en grande -->
+        <p id="vb-tree-info" role="status"></p>
+        <div id="vb-scroll" tabindex="0" aria-label="Árbol desplazable"><div id="vb-map"></div></div>
+        <div id="vb-heart-info" role="status" hidden></div>
+        <div class="vb-key"><span>❤️ Estable</span><span>💛 En desarrollo o incierta</span><span>💔 En crisis o distancia</span><span>🩶 Finalizada o separación</span><span>♡ Otro estado o sin definir</span></div>
+        <p class="vb-help">Tocá un corazón para ver el estado exacto. La línea punteada indica adopción. Elegí un personaje vinculado para abrir su ficha. Los nombres sin ficha terminan su rama.</p>
+    </dialog>
+<!-- Lightbox para ver imágenes en grande -->
     <div id="image-lightbox" class="lightbox">
         <button class="lightbox-close" id="lightbox-close">&times;</button>
         <img class="lightbox-content" id="lightbox-image" src="" alt="Imagen ampliada">
@@ -1070,18 +1090,19 @@
     <script src="src/supabase-config.js"></script>
     <script src="src/globals.js"></script>
     <script src="src/auth.js?v=org1"></script>
-    <script src="src/ui.js?v=version2"></script>
-    <script src="src/book.js?v=version2"></script>
-    <script src="src/gallery.js?v=version2"></script>
-    <script src="src/family-bonds.js"></script>
-    <script src="src/characters.js?v=version2"></script>
+    <script src="src/ui.js?v=atlas1"></script>
+    <script src="src/book.js?v=atlas1"></script>
+    
+    <script src="src/relationships.js?v=atlas1"></script>
+    <script src="src/characters.js?v=atlas1"></script>
     <script src="src/folders.js"></script>
-    <script src="src/skills.js"></script>
-    <script src="src/unique-skills.js"></script>
+    <script src="src/skills.js?v=atlas1"></script>
+    
     <dialog id="cp-dialog"></dialog>
-    <script src="src/privacy.js?v=org1"></script>
+    <script src="src/privacy.js?v=atlas1"></script>
     <script src="src/organizer.js?v=version2"></script>
-<script src="src/main.js"></script>
+<script src="src/atlas.js?v=atlas1"></script>
+    <script src="src/main.js?v=atlas1"></script>
 </body>
 
 </html>
