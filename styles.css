@@ -2637,3 +2637,74 @@ html {scroll-padding:90px 0 calc(112px + env(safe-area-inset-bottom))}
 .book .book-page-container {overflow:clip}
 .book .book-page:not(.active){pointer-events:none;visibility:hidden}
 .book .book-page.active{visibility:visible}
+
+/* Ficha. Una tarjeta por dato como en Información personal. */
+.book :is(.info-grid,.axgrid,.xgrid) {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:15px;
+}
+.book :is(.info-item,.axgrid > label,.axgrid > fieldset,.xgrid > label,.life-panel) {
+    min-width:0;
+    padding:10px;
+    border:0;
+    border-radius:var(--border-radius);
+    background:var(--secondary-color);
+    overflow-wrap:anywhere;
+}
+.book :is(.info-label,.axgrid > label,.xgrid > label,.axgrid > fieldset > legend,.life-panel label) {
+    color:#613e88;
+    font:bold 1rem/1.4 'Segoe UI',sans-serif;
+}
+.book :is(.axgrid > label,.xgrid > label) {display:block}
+.book :is(.axgrid > label,.xgrid > label) > span {
+    display:inline;
+    margin-left:9px;
+    color:var(--text-color);
+    font:400 1rem/1.5 'Segoe UI',sans-serif;
+    white-space:pre-wrap;
+}
+.book :is(.axgrid > label,.xgrid > label):has(>span)::first-line {line-height:1.5}
+.book :is(.axgrid > label,.xgrid > label) > :is(input,textarea,select) {
+    display:block;
+    width:100%;
+    box-sizing:border-box;
+    margin:5px 0 0;
+    padding:8px 10px;
+    border:1px solid #c5a3e5;
+    border-radius:6px;
+    color:var(--text-color);
+    background:#ffffffdf;
+    font:400 1rem/1.35 'Segoe UI',sans-serif;
+}
+.book :is(.axgrid,.xgrid) :is(input,textarea,select):focus-visible {
+    outline:2px solid #71479c;
+    outline-offset:1px;
+}
+.book .axgrid > fieldset > legend {float:left;width:100%;padding:0 0 5px}
+.book .axgrid > fieldset > .chip {background:#fff9ff;border-color:#c4a2e1}
+.book .axgrid > fieldset > .chip:has(:checked) {background:#694197;color:white;border-color:#694197}
+.book .axgrid .axrow {flex-wrap:nowrap}
+.book .axgrid .axrow > input {font-weight:400;padding-inline:5px}
+.book .axgrid:has(>label:only-child) > label,.book .axgrid > label:has(select[multiple]) {grid-column:1/-1}
+.book .axgrid > div:empty {display:none}
+.book .axgrid:has(> label:only-child:has(select)) > label {grid-column:auto}
+.book .ax[open] {background:transparent;border-color:#dfd1ed}
+.book .ax[open] > summary {background:#ede3f7}
+.book .axphoto .axgrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.book .personality-trait:has(.axscale) {grid-template-columns:minmax(0,120px) minmax(70px,1fr) minmax(0,120px) auto auto}
+.book .personality-trait .axscale {align-self:center}
+@media(max-width:768px){
+    .book :is(.info-grid,.axgrid,.xgrid),.book .axphoto .axgrid {grid-template-columns:minmax(0,1fr);gap:8px}
+    .book :is(.info-item,.axgrid > label,.axgrid > fieldset,.xgrid > label,.life-panel) {padding:8px}
+    .book :is(.info-label,.axgrid > label,.xgrid > label,.axgrid > fieldset > legend,.life-panel label) {font-size:.9rem}
+    .book .personality-trait:has(.axscale) {grid-template-columns:1fr 1fr;gap:6px}
+    .book .personality-trait .personality-slider {grid-column:1/-1;grid-row:2;width:100%}
+    .book .personality-trait .trait-right {grid-column:2;grid-row:1}
+    .book .personality-trait button.axscale {justify-self:end}
+}
+@media(max-width:600px){
+    .book .book-controls .axfind {order:5;flex:1 0 100%;max-width:none}
+    .book .book-controls .axfind input {flex:1;margin:0}
+    .book .book-controls #xinner:empty {display:none}
+}
