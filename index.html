@@ -11,7 +11,7 @@
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#261c3c">
     <link rel="stylesheet" href="home.css?v=1">
-    <link rel="stylesheet" href="world.css?v=1">
+    <link rel="stylesheet" href="world.css?v=2">
 </head>
 
 <body>
@@ -30,6 +30,7 @@
             <nav id="library-nav" aria-label="Principal" hidden>
                 <button type="button" id="home-btn">Inicio</button>
                 <button type="button" id="world-nav">Atlas</button>
+                <button type="button" id="civ-nav">Civilizaciones</button>
                 <button type="button" id="my-library-btn">Personajes</button>
                 <button type="button" id="public-libraries-btn" class="hidden">Bibliotecas públicas</button>
                 <button type="button" id="cp-roles" class="hidden">Gestionar roles</button>
@@ -65,7 +66,7 @@
                         <li class="world-tile"><button id="world-enter"><i class="fas fa-compass" aria-hidden="true"></i><strong>Atlas ›</strong>Territorios, ciudades y mapas</button></li>
                         <li><i class="fas fa-book-open" aria-hidden="true"></i><strong>Enciclopedia</strong>Especies, flora y bestiario</li>
                         <li><i class="fas fa-moon" aria-hidden="true"></i><strong>Magia</strong>Maná, hechizos y rituales</li>
-                        <li><i class="fas fa-landmark" aria-hidden="true"></i><strong>Civilizaciones</strong>Reinos, culturas y facciones</li>
+                        <li class="world-tile"><button id="civ-enter"><i class="fas fa-landmark" aria-hidden="true"></i><strong>Civilizaciones ›</strong>Reinos, culturas y facciones</button></li>
                         <li><i class="fas fa-gem" aria-hidden="true"></i><strong>Inventario</strong>Objetos, armas y reliquias</li>
                         <li><i class="fas fa-calendar-alt" aria-hidden="true"></i><strong>Cronología</strong>Calendario de 13 meses e historia</li>
                         <li><i class="fas fa-theater-masks" aria-hidden="true"></i><strong>Rol</strong>Tramas, escenas y sesiones</li>
@@ -1142,7 +1143,7 @@
 <script src="src/atlas.js?v=atlas1"></script>
     <script src="src/main.js?v=atlas1"></script>
     <dialog id="world-form"></dialog>
-    <script src="world.js?v=1"></script>
+    <script src="world.js?v=2"></script>
 </body>
 
 </html>

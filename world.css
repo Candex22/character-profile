@@ -1,8 +1,8 @@
 #world[hidden]{display:none!important}
 #home .world-tile{padding:0;overflow:hidden;background:#f3e5ff}
-#home #world-enter{height:100%;width:100%;display:block;padding:22px;text-align:left;background:transparent;color:#594a6b;font:14px/1.5 Verdana,sans-serif;border:0}
-#home #world-enter:hover{background:#dfc6fa}
-#home #world-enter:focus-visible{outline:3px solid #78549b;outline-offset:-5px}
+#home :is(#world-enter,#civ-enter){height:100%;width:100%;display:block;padding:22px;text-align:left;background:transparent;color:#594a6b;font:14px/1.5 Verdana,sans-serif;border:0}
+#home :is(#world-enter,#civ-enter):hover{background:#dfc6fa}
+#home :is(#world-enter,#civ-enter):focus-visible{outline:3px solid #78549b;outline-offset:-5px}
 #world,#world-form,.wlight{font:16px/1.5 'Segoe UI',sans-serif;overflow-wrap:anywhere;--gold:#f5d49c;--mist:#f5edff;color:#fff6ed}
 #world .whero,.wcover{position:relative;overflow:hidden;background:radial-gradient(circle at 82% 44%,#805c97aa,transparent 40%),repeating-radial-gradient(ellipse at 75% 120%,transparent 0 19px,#ecd7fa10 20px 21px,transparent 22px 32px),#241733}
 #world .whero{padding:clamp(20px,4vw,48px);border-radius:22px;border:1px solid #c4a1ec57;isolation:isolate}
@@ -77,3 +77,11 @@
 }
 @media(min-width:921px) and (max-width:1130px){#library-nav button{padding:8px;font-size:13px}.library-bar-inner{gap:14px}}
 
+
+#world.civilizations .whero{background:radial-gradient(ellipse at 82% 90%,#98689d70,transparent 55%),linear-gradient(110deg,#251833,#422951)}
+.civilizations .whero:after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 320'%3E%3Cg stroke='%23efd097' fill='none' stroke-width='2'%3E%3Ccircle cx='160' cy='160' r='128' opacity='.4'/%3E%3Ccircle cx='160' cy='160' r='120' stroke-dasharray='1 6' stroke-width='5'/%3E%3Cpath d='M60 132L160 74L260 132ZM86 125L160 83L234 125ZM65 139H255M76 216H244M66 224H254M56 232H264M80 146H104V209H80ZM125 146H149V209H125ZM171 146H195V209H171ZM216 146H240V209H216Z'/%3E%3Cpath stroke-width='5' d='M87 150V205M132 150V205M178 150V205M223 150V205'/%3E%3Cpath fill='%23efd097' d='M160 92L164 104L176 108L164 112L160 123L156 112L144 108L156 104Z'/%3E%3C/g%3E%3C/svg%3E")}
+#world-form .civ-note{padding:12px;background:#eee1fa;border-left:3px solid #8761a6;border-radius:6px}
+#world-form .wtop h2{flex:1;min-width:0;max-height:3.6em;overflow:auto}
+@media(min-width:921px) and (max-width:1250px){#library-nav button,#library-nav #logout-btn{font-size:13px;padding:7px 5px}.library-bar-inner{gap:10px;flex-wrap:wrap}#library-nav{flex-wrap:wrap}}
+
+#library-nav button[aria-current="page"]{background:#4a3865;color:#fff}

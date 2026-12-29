@@ -3,6 +3,18 @@
 'use strict'
 const $=id=>document.getElementById(id),root=$('world'),modal=$('world-form'),nav=$('world-nav')
 const types=['Mapa mundial','Plano de existencia','Dimensión','Continente','Imperio','Reino','País','Territorio','Región','Provincia','Isla','Ciudad','Pueblo','Aldea','Castillo','Residencia','Bosque','Montaña','Mar','Océano','Río','Lago','Desierto','Ruinas','Lugar secreto','Santuario','Otro']
+const civNav=$('civ-nav')
+let civ=false
+const polities=['Reino','Imperio','País','Nación','República','Principado','Ducado','Ciudad-estado','Confederación','Tribu','Clan','Civilización','Cultura','Facción']
+const sections={
+ 'Identidad':['Nombre oficial','Gentilicio','Capital','Lema','Símbolos y colores','Fundación'],
+ 'Gobierno y sociedad':['Forma de gobierno','Casa gobernante','Sucesión','Instituciones','Leyes','Clases sociales'],
+ 'Cultura y creencias':['Idiomas','Religión','Costumbres','Valores y tabúes','Educación','Magia y maná'],
+ 'Economía y defensa':['Moneda','Comercio','Tecnología','Fuerzas militares'],
+ 'Relaciones exteriores':['Alianzas','Rivalidades','Tratados','Conflictos']
+}
+const shared=['Descripción','Población','Especies','Recursos','Organizaciones','Historia','Acontecimientos','Festividades','Tramas en curso']
+const expanded=['Descripción','Historia','Leyes','Costumbres','Magia y maná','Conflictos','Valores y tabúes','Fuerzas militares','Sucesión','Religión','Tramas en curso','Acontecimientos']
 const fields=['Descripción','Clima','Población','Especies','Recursos','Organizaciones','Acceso','Historia','Acontecimientos','Festividades','Tramas en curso']
 const roles=['Habitante','Gobernante actual','Gobernante anterior','Nació aquí','Visitante','Guardián']
 const access={public:'Público',og:'OGuser y superiores',mod:'Moderador y Admin',admin:'Admin',private:'Privado'}
@@ -15,6 +27,8 @@ function select(p,label,data,v,change){
 }
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const fail=e=>e?.message||String(e)
+const detailed=p=>Object.values(sections).flat().some(k=>p.details[k])
+const isCiv=p=>p.details.civilization===true||polities.some(k=>norm(k)===norm(p.kind.trim().replace(/[- ]/g,'-')))
 let actor=null,places=[],people=[],ticket=0,term='',filter='',scope='',active=null,busy=false,dirty=false,urls=[]
 const mine=p=>actor===p.owner_id,place=id=>places.find(p=>p.id===id&&!p.archived),person=id=>people.find(p=>p.id===id)
 const children=id=>places.filter(p=>!p.archived&&p.parent_id===id)
@@ -27,19 +41,29 @@ function chain(p){
 const trail=p=>chain(p).map(x=>x.name).join(' › ')
 function clearURLs(){urls.forEach(x=>URL.revokeObjectURL(x));urls=[]}
 function leave(){
- ++ticket;root.hidden=true;root.replaceChildren();nav.removeAttribute('aria-current');actor=null;places=[];people=[];clearURLs()
+ ++ticket;root.hidden=true;root.replaceChildren();nav.removeAttribute('aria-current');civNav.removeAttribute('aria-current');actor=null;places=[];people=[];clearURLs()
  if(modal.open)modal.close()
 }
 for(const k of ['home-btn','home-brand','my-library-btn','logout-btn'])$(k).addEventListener('click',leave,true)
 new MutationObserver(()=>{if(!root.hidden&&(!currentUser||actor!==currentUser.id||!$('shelves').hidden||!home.hidden))leave()}).observe(root.parentElement,{subtree:true,attributes:true,attributeFilter:['hidden']})
-nav.onclick=$('world-enter').onclick=()=>{
+nav.onclick=$('world-enter').onclick=()=>start(false)
+civNav.onclick=$('civ-enter').onclick=()=>start(true)
+function mode(value){
+ civ=value
+ root.classList.toggle('civilizations',civ)
+ root.setAttribute('aria-label',civ?'Civilizaciones':'Atlas del mundo')
+ ;(civ?nav:civNav).removeAttribute('aria-current')
+ ;(civ?civNav:nav).setAttribute('aria-current','page')
+ term=filter=scope=''
+}
+function start(value){
  if(!currentUser)return
- goHome();actor=currentUser.id;home.hidden=true;root.hidden=false;nav.setAttribute('aria-current','page');homeBtn.removeAttribute('aria-current')
+ goHome();actor=currentUser.id;home.hidden=true;root.hidden=false;mode(value);homeBtn.removeAttribute('aria-current')
  term=filter=scope='';active=null;reload()
 }
 async function reload(){
  const n=++ticket
- root.replaceChildren();el(root,'p','Cargando el atlas…','wstatus')
+ root.replaceChildren();el(root,'p',civ?'Cargando civilizaciones…':'Cargando el atlas…','wstatus')
  try{
  const [a,b]=await Promise.all([supabaseClient.rpc('world_directory'),cpRead('links')])
  if(n!==ticket||actor!==currentUser?.id)return
@@ -58,38 +82,54 @@ async function picture(img,path){
  }catch{img.alt='Imagen no disponible'}
 }
 function open(id=null){active=id;paint();window.scrollTo(0,0)}
+function switchTo(value,id=null){mode(value);open(id)}
 function paint(){
  root.replaceChildren()
  const p=place(active),hero=el(root,'div',null,'whero')
  const crumb=el(hero,'div',null,'wrow wcrumb')
  btn(crumb,'Inicio',()=>homeBtn.click())
- if(p)btn(crumb,'Atlas',()=>open())
- for(const a of chain(p).slice(0,-1))btn(crumb,a.name,()=>open(a.id))
- el(hero,'h1',p?p.name:'Atlas')
- el(hero,'p',p?[p.kind,access[p.visibility],mine(p)?'Tu ficha':''].filter(Boolean).join('  ·  '):'Explorá los territorios, sus habitantes y los caminos que los conectan.')
+ if(p)btn(crumb,civ?'Civilizaciones':'Atlas',()=>open())
+ if(!civ)for(const a of chain(p).slice(0,-1))btn(crumb,a.name,()=>open(a.id))
+ el(hero,'h1',p?p.name:civ?'Civilizaciones':'Atlas')
+ el(hero,'p',p?[civ?'Civilizaciones':'',p.kind,access[p.visibility],mine(p)?'Tu ficha':''].filter(Boolean).join('  ·  '):civ?'Conocé los pueblos, sus costumbres y quién gobierna cada territorio.':'Explorá los territorios, sus habitantes y los caminos que los conectan.')
  let actions=el(hero,'div',null,'wrow')
+ if(civ){
+ if(!p){
+ btn(actions,'＋ Nueva civilización',()=>edit(),'wprimary')
+ btn(actions,'Elegir del Atlas',choosePlace)
+ directory()
+ }else{
+ if(mine(p))btn(actions,detailed(p)?'Editar civilización':'Completar civilización',()=>edit(p),'wprimary')
+ btn(actions,'Ver en el Atlas',()=>switchTo(false,p.id))
+ civilization(p)
+ }
+ return
+ }
  btn(actions,p?'＋ Lugar dentro de este territorio':'＋ Nuevo lugar',()=>edit(null,p),'wprimary')
  if(p&&mine(p)){btn(actions,'Editar',()=>edit(p));btn(actions,'Archivar',()=>archive(p))}
+ if(p&&(isCiv(p)||mine(p)))btn(actions,isCiv(p)?'Ver civilización':'Detallar como civilización',()=>isCiv(p)?switchTo(true,p.id):editCivilization(p))
  if(p)detail(p);else directory()
 }
 function directory(){
- const bar=el(root,'div',null,'wrow wbar'),q=el(bar,'input');q.type='search';q.placeholder='Buscar por lugar, descripción o personaje';q.setAttribute('aria-label','Buscar en el Atlas');q.value=term
- const typesHere=[...new Set(places.map(p=>p.kind))].sort()
+ const bar=el(root,'div',null,'wrow wbar'),q=el(bar,'input');q.type='search';q.placeholder=civ?'Buscar por nombre, cultura o personaje':'Buscar por lugar, descripción o personaje';q.setAttribute('aria-label',civ?'Buscar en Civilizaciones':'Buscar en el Atlas');q.value=term
+ const collection=civ?places.filter(isCiv):places
+ const typesHere=[...new Set(collection.map(p=>p.kind))].sort()
  select(bar,'Tipo de lugar',[['','Todos los tipos'],...typesHere.map(x=>[x,x])],filter,x=>{filter=x;draw()})
- select(bar,'Colección',[['','Todos los lugares'],['root','Territorios principales'],['map','Con mapa'],['own','Mis lugares'],['bin','Archivados']],scope,x=>{scope=x;draw()})
+ select(bar,'Colección',civ?[['','Todas'],['own','Mis civilizaciones'],['pending','Por completar'],['done','Detalladas']]:[['','Todos los lugares'],['root','Territorios principales'],['map','Con mapa'],['own','Mis lugares'],['bin','Archivados']],scope,x=>{scope=x;draw()})
  let area=el(root,'div')
  function draw(){
  area.replaceChildren()
- const rows=places.filter(p=>p.archived===(scope==='bin')&&(!filter||filter===p.kind)&&
+ const rows=collection.filter(p=>(scope!=='pending'||!detailed(p))&&(scope!=='done'||detailed(p))&&p.archived===(scope==='bin')&&(!filter||filter===p.kind)&&
  (scope!=='own'||mine(p))&&(scope!=='map'||p.map_path)&&(scope!=='root'||!place(p.parent_id))&&
- norm([trail(p),p.kind,...Object.values(p.details),...p.people.map(a=>person(a.id)?.name)].join(' ')).includes(norm(term)))
+ norm([trail(p),p.kind,...Object.values(p.details).filter(v=>typeof v==='string'),...p.people.map(a=>person(a.id)?.name)].join(' ')).includes(norm(term)))
  if(!rows.length){
  let empty=el(area,'div',null,'wempty')
- if(!places.length){el(empty,'h2','¿Por dónde empieza tu mundo?');el(empty,'p','Creá un continente, un reino o un lugar más pequeño. Podés agregar el mapa después.');btn(empty,'Crear el primer lugar',()=>edit())}
- else {el(empty,'h2','Sin lugares en esta vista');btn(empty,'Ver todos',()=>{term=scope=filter='';paint()})}
+ if(civ&&!collection.some(p=>!p.archived)){el(empty,'h2','Tu primera civilización');el(empty,'p','Los reinos e imperios del Atlas aparecen acá automáticamente. También podés elegir otro lugar para detallar su cultura.');btn(empty,'Elegir un lugar del Atlas',choosePlace)}
+ else if(!places.length){el(empty,'h2','¿Por dónde empieza tu mundo?');el(empty,'p','Creá un continente, un reino o un lugar más pequeño. Podés agregar el mapa después.');btn(empty,'Crear el primer lugar',()=>edit())}
+ else {el(empty,'h2',civ?'Sin civilizaciones en esta vista':'Sin lugares en esta vista');btn(empty,'Ver todos',()=>{term=scope=filter='';paint()})}
  return
  }
- el(area,'p',rows.length===1?'1 lugar':rows.length+' lugares','wcount')
+ el(area,'p',civ?(rows.length===1?'1 civilización':rows.length+' civilizaciones'):rows.length===1?'1 lugar':rows.length+' lugares','wcount')
  cards(area,rows)
  }
  q.oninput=()=>{term=q.value;draw()};draw()
@@ -104,7 +144,58 @@ function cards(p,rows){
  let info=el(card,'div',null,'wpad')
  el(info,'small',[r.kind,r.archived?'Restaurar':r.visibility==='public'?'':access[r.visibility]].filter(Boolean).join(' · '))
  el(info,'strong',r.name)
- el(info,'span',place(r.parent_id)?trail(place(r.parent_id)):r.map_path?'Mapa disponible':'Ver ficha →')
+ el(info,'span',civ?(detailed(r)?r.details['Forma de gobierno']||'Ver civilización →':'Por completar'):place(r.parent_id)?trail(place(r.parent_id)):r.map_path?'Mapa disponible':'Ver ficha →')
+ }
+}
+function choosePlace(){
+ modal.replaceChildren()
+ modal.oncancel=null
+ modal.onclose=()=>{dirty=false}
+ const top=el(modal,'div',null,'wrow wtop')
+ el(top,'h2','Elegir del Atlas')
+ btn(top,'Cerrar',()=>modal.close())
+ const grid=el(modal,'div',null,'wgrid')
+ const options=places.filter(p=>!p.archived&&(mine(p)||isCiv(p)))
+ if(options.length){
+ const picker=select(el(grid,'label','Lugar existente','wfull'),'Lugar existente',options.map(p=>[p.id,trail(p)+' · '+p.kind]),options[0].id,()=>{})
+ btn(grid,'Continuar',()=>{
+ const p=place(picker.value)
+ modal.close()
+ if(isCiv(p))open(p.id)
+ else editCivilization(p)
+ },'wprimary')
+ }else el(grid,'p','Todavía no hay lugares propios disponibles.','wfull')
+ btn(grid,'Abrir Atlas',()=>{modal.close();switchTo(false)})
+ modal.showModal()
+}
+function editCivilization(p){edit(p,null,true)}
+function civilization(p){
+ const parent=place(p.parent_id)
+ if(parent)btn(el(root,'div',null,'wrow wcount'),'Territorio · '+trail(parent),()=>switchTo(false,parent.id))
+ if(!detailed(p)){
+ const empty=el(root,'div',null,'wempty')
+ el(empty,'h2','Civilización por completar')
+ el(empty,'p',mine(p)?'Usá «Completar civilización» para registrar cómo se gobierna este territorio y cómo vive su gente.':'Todavía no se registraron los detalles de esta civilización.')
+ }
+ function group(title,labels){
+ const filled=labels.filter(k=>p.details[k])
+ if(!filled.length)return
+ el(root,'h2',title)
+ const grid=el(root,'div',null,'wgrid')
+ for(const k of filled){
+ const tile=el(grid,'article',null,String(p.details[k]).length>180?'wfull':'')
+ el(tile,'strong',k);el(tile,'p',p.details[k])
+ }
+ }
+ group('Panorama',['Descripción','Población','Especies'])
+ characters(p)
+ for(const [title,labels] of Object.entries(sections))group(title,labels)
+ group('Historia y vida en el territorio',shared.slice(3))
+ const inside=children(p.id)
+ if(inside.length){
+ el(root,'h2','Lugares del Atlas')
+ const links=el(root,'div',null,'wrow')
+ for(const a of inside)btn(links,a.name+' · '+a.kind,()=>switchTo(false,a.id))
  }
 }
 function detail(p){
@@ -121,13 +212,16 @@ function detail(p){
  }
  const grid=el(root,'div',null,'wgrid')
  for(const label of fields)if(p.details[label]){let tile=el(grid,'article',null,['Historia','Descripción'].includes(label)?'wfull':'');el(tile,'strong',label);el(tile,'p',p.details[label])}
+ characters(p)
+ if(inside.length){el(root,'h2','Dentro de '+p.name);cards(root,inside)}
+ if(!inside.length&&!p.images.length&&!p.map_path&&!grid.children.length&&!p.people.length)el(root,'p','Todavía no hay detalles para este lugar.','wstatus')
+}
+function characters(p){
  if(p.people.length){
  el(root,'h2','Personajes vinculados');let links=el(root,'div',null,'wrow')
  for(let a of p.people){let x=person(a.id);if(x)btn(links,x.name+' · '+a.role,()=>{leave();enterShelf();loadCharacterDetails(x.id,x.user_id)})
  else if(mine(p))el(links,'span','Ficha no disponible')}
  }
- if(inside.length){el(root,'h2','Dentro de '+p.name);cards(root,inside)}
- if(!inside.length&&!p.images.length&&!p.map_path&&!grid.children.length&&!p.people.length)el(root,'p','Todavía no hay detalles para este lugar.','wstatus')
 }
 function light(path,name){
  const d=el(document.body,'dialog',null,'wlight');btn(d,'Cerrar',()=>d.close());let img=el(d,'img');img.alt=name;picture(img,path);d.onclose=()=>d.remove();d.showModal()
@@ -155,24 +249,25 @@ async function update(p,patch){
  if(error)throw error;if(!data)throw Error('Esta ficha cambió en otra sesión. Volvé a abrirla antes de guardar.')
  return data.id
 }
-function edit(old=null,parent=null){
+function edit(old=null,parent=null,asCiv=civ){
  if(!actor||busy||old&&!mine(old))return
  const user=actor
  modal.replaceChildren();dirty=false
  const form=el(modal,'form'),top=el(form,'div',null,'wrow wtop')
- el(top,'h2',old?'Editar lugar':'Nuevo lugar')
- const cancel=()=>{if(!busy&&(!dirty||confirm('¿Descartar los cambios del lugar?')))modal.close()}
+ el(top,'h2',asCiv?(old?'Civilización · '+old.name:'Nueva civilización'):old?'Editar lugar':'Nuevo lugar')
+ const cancel=()=>{if(!busy&&(!dirty||confirm('¿Descartar los cambios de la ficha?')))modal.close()}
  btn(top,'Cerrar',cancel)
  modal.oncancel=e=>{e.preventDefault();cancel()};modal.onclose=()=>{clearURLs();dirty=false}
  form.oninput=form.onchange=()=>dirty=true
- const grid=el(form,'div',null,'wgrid')
+ if(asCiv)el(form,'p',old?'Esta ficha comparte nombre, tipo, ubicación, visibilidad, personajes e historia con el Atlas.':'Se creará un lugar en el Atlas. Si ya existe, cancelá y usá «Elegir del Atlas».','civ-note')
+ let grid=el(form,'div',null,'wgrid')
  function input(label,value='',tag='input',wide=false){
  let l=el(grid,'label',label,wide?'wfull':''),i=el(l,tag);i.value=value;return i
  }
- const name=input('Nombre',old?.name),kind=input('Tipo de lugar',old?.kind)
+ const name=input('Nombre',old?.name),kind=input('Tipo de lugar',old?.kind??(asCiv?'Reino':''))
  name.required=kind.required=true;name.maxLength=160;kind.maxLength=80
  kind.placeholder='Elegí o escribí un tipo';kind.setAttribute('list','world-types')
- let dl=el(grid,'datalist');dl.id='world-types';types.forEach(t=>dl.append(new Option(t,t)))
+ let dl=el(grid,'datalist');dl.id='world-types';[...new Set(asCiv?[...polities,...types]:[...types,...polities])].forEach(t=>dl.append(new Option(t,t)))
  let parentId=old?.parent_id||parent?.id||'',x=old?.x??null,y=old?.y??null
  let choices=places.filter(a=>!a.archived&&(!old||!chain(a).includes(old))).map(a=>[a.id,trail(a)])
  if(parentId&&!place(parentId))choices.push([parentId,'Territorio no disponible'])
@@ -195,7 +290,13 @@ function edit(old=null,parent=null){
  }
  locate()
  const values={}
- for(let label of fields)values[label]=input(label,old?.details[label],['Clima','Población','Especies','Recursos','Organizaciones','Acceso'].includes(label)?'input':'textarea',['Descripción','Historia'].includes(label))
+ if(asCiv){
+ for(const [title,labels] of Object.entries({...sections,'Información compartida con el Atlas':shared})){
+ el(form,'h3',title)
+ grid=el(form,'div',null,'wgrid')
+ for(const k of labels)values[k]=input(k,old?.details[k],expanded.includes(k)?'textarea':'input',['Descripción','Historia'].includes(k))
+ }
+ }else for(let label of fields)values[label]=input(label,old?.details[label],['Clima','Población','Especies','Recursos','Organizaciones','Acceso'].includes(label)?'input':'textarea',['Descripción','Historia'].includes(label))
  el(form,'h3','Habitantes y gobernantes')
  let attached=structuredClone(old?.people||[]),list=el(form,'div',null,'wrow')
  function draw(){
@@ -207,8 +308,8 @@ function edit(old=null,parent=null){
  const link=select(row,'Personaje',[],'',()=>{}),role=select(row,'Rol',roles.map(r=>[r,r]),roles[0],()=>{})
  search.oninput=()=>{link.length=0;link.add(new Option('Elegí un personaje',''));for(let a of people)if(norm(a.name).includes(norm(search.value)))link.add(new Option(a.name,a.id))};search.oninput()
  btn(row,'Vincular',()=>{if(!link.value||attached.some(a=>a.id===link.value&&a.role===role.value))return;attached.push({id:link.value,role:role.value});dirty=true;draw()})
- el(form,'h3','Mapa e imágenes')
- el(form,'small','JPG, PNG o WebP de hasta 15 MB por archivo. El mapa se utiliza para ubicar los lugares interiores.')
+ if(!asCiv)el(form,'h3','Mapa e imágenes')
+ if(!asCiv)el(form,'small','JPG, PNG o WebP de hasta 15 MB por archivo. El mapa se utiliza para ubicar los lugares interiores.')
  let photos=[...(old?.images||[])],plan=old?.map_path||null
  const files=new Map()
  function uploads(title,isMap){
@@ -230,9 +331,9 @@ function edit(old=null,parent=null){
  file.value='';show()
  };show()
  }
- uploads('Mapa del lugar',true);uploads('Galería',false)
+ if(!asCiv){uploads('Mapa del lugar',true);uploads('Galería',false)}
  let status=el(form,'p',null,'werror');status.setAttribute('role','alert')
- const bottom=el(form,'div',null,'wrow wbottom');btn(bottom,'Cancelar',cancel);let save=el(bottom,'button','Guardar lugar','wprimary');save.type='submit'
+ const bottom=el(form,'div',null,'wrow wbottom');btn(bottom,'Cancelar',cancel);let save=el(bottom,'button',asCiv?'Guardar civilización':'Guardar lugar','wprimary');save.type='submit'
  const uploaded=new Map()
  async function upload(path){
  if(!files.has(path))return path
@@ -248,7 +349,12 @@ function edit(old=null,parent=null){
  if(old?.map_path&&plan!==old.map_path&&children(old.id).some(a=>a.x!=null)&&!confirm('Los marcadores conservarán sus posiciones relativas. ¿Continuar?'))return
  busy=true;form.inert=true;status.textContent='Guardando…'
  try{
- const details=Object.fromEntries(Object.entries(values).map(([k,i])=>[k,i.value.trim()]).filter(([,v])=>v))
+ const details={...old?.details}
+ for(const [k,i] of Object.entries(values)){
+ if(i.value.trim())details[k]=i.value.trim()
+ else delete details[k]
+ }
+ if(asCiv)details.civilization=true
  const patch={name:name.value.trim(),kind:kind.value.trim(),parent_id:parentId||null,x,y,visibility:vis.value,details,people:attached,images:[],map_path:await upload(plan)}
  for(let path of photos)patch.images.push(await upload(path))
  if(currentUser?.id!==user||actor!==user)return
@@ -256,7 +362,7 @@ function edit(old=null,parent=null){
  if(old)saved=await update(old,patch)
  else{const {data,error}=await supabaseClient.from('world_places').insert(patch).select('id').single();if(error)throw error;saved=data.id}
  if(actor!==user)return
- dirty=false;modal.close();active=saved;filter=scope=term='';await reload();window.scrollTo(0,0)
+ dirty=false;modal.close();if(asCiv!==civ)mode(asCiv);active=saved;filter=scope=term='';await reload();window.scrollTo(0,0)
  }catch(e){status.textContent=fail(e)}finally{busy=false;form.inert=false}
  }
  modal.showModal();name.focus()
