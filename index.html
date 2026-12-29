@@ -10,12 +10,13 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#261c3c">
+    <link rel="stylesheet" href="home.css?v=1">
 </head>
 
 <body>
     <header class="library-bar">
         <div class="library-bar-inner">
-            <button class="wordmark" id="my-library-btn" type="button" aria-label="Copipedia · Volver a mi biblioteca" title="Volver a mi biblioteca">
+            <button class="wordmark" id="home-brand" type="button" aria-label="Copipedia · Volver al inicio" title="Volver al inicio">
                 <svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6">
                     <path d="M20 33C16 29 9 28 3 29V10L7 11M20 33C24 29 31 28 37 29V10L33 11"/>
                     <path d="M20 32C17 27 12 25 7 24V6Q14 7 20 14Q26 7 33 6V24Q25 25 20 32ZM20 14V32"/>
@@ -26,6 +27,8 @@
                 <span></span><span></span><span></span>
             </button>
             <nav id="library-nav" aria-label="Principal" hidden>
+                <button type="button" id="home-btn">Inicio</button>
+                <button type="button" id="my-library-btn">Personajes</button>
                 <button type="button" id="public-libraries-btn" class="hidden">Bibliotecas públicas</button>
                 <button type="button" id="cp-roles" class="hidden">Gestionar roles</button>
                 <button type="button" id="logout-btn" class="hidden">
@@ -37,6 +40,37 @@
     </header>
     <div class="app-container">
         <main>
+            <section id="home" hidden aria-labelledby="home-title">
+                <div class="home-cover">
+                    <div class="home-kicker">Enciclopedia del mundo</div>
+                    <h1 id="home-title" tabindex="-1">Copipedia</h1>
+                    <button type="button" data-shelf="">Mis personajes <span aria-hidden="true">→</span></button>
+                </div>
+                <div class="home-links">
+                    <button data-shelf="Recientes"><i class="fas fa-history"></i>Recientes</button>
+                    <button data-shelf="Favoritos"><i class="far fa-star"></i>Favoritos</button>
+                    <button data-shelf="Accesos directos"><i class="fas fa-bookmark"></i>Accesos directos</button>
+                    <button id="home-public"><i class="fas fa-users"></i>Bibliotecas públicas</button>
+                </div>
+                <section id="home-recent" hidden>
+                    <h2>Últimas fichas que abriste</h2>
+                    <div id="home-list"></div>
+                </section>
+                <section>
+                    <h2>Explorá el mundo <small>Próximamente</small></h2>
+                    <ul class="home-grid">
+                        <li><i class="fas fa-compass" aria-hidden="true"></i><strong>Atlas</strong>Territorios, ciudades y mapas</li>
+                        <li><i class="fas fa-book-open" aria-hidden="true"></i><strong>Enciclopedia</strong>Especies, flora y bestiario</li>
+                        <li><i class="fas fa-moon" aria-hidden="true"></i><strong>Magia</strong>Maná, hechizos y rituales</li>
+                        <li><i class="fas fa-landmark" aria-hidden="true"></i><strong>Civilizaciones</strong>Reinos, culturas y facciones</li>
+                        <li><i class="fas fa-gem" aria-hidden="true"></i><strong>Inventario</strong>Objetos, armas y reliquias</li>
+                        <li><i class="fas fa-calendar-alt" aria-hidden="true"></i><strong>Cronología</strong>Calendario de 13 meses e historia</li>
+                        <li><i class="fas fa-theater-masks" aria-hidden="true"></i><strong>Rol</strong>Tramas, escenas y sesiones</li>
+                        <li><i class="fas fa-scroll" aria-hidden="true"></i><strong>Archivo</strong>Documentos y secretos</li>
+                    </ul>
+                </section>
+            </section>
+            <div id="shelves" hidden>
             <h1 id="library-owner-info" aria-live="polite" hidden></h1>
             <div class="library-actions" role="group" aria-label="Crear en esta carpeta" hidden>
                     <button id="add-folder-btn" type="button" class="hidden">
@@ -59,7 +93,7 @@
 <dialog id="xmodal"><div class="xrow"><strong id="xheading"></strong><button onclick="this.closest('dialog').close()">Cerrar</button></div><div id="xbody"></div></dialog>
 <div id="folder-breadcrumb" class="folder-breadcrumb hidden">
                 <button id="back-to-root-btn" class="breadcrumb-link">
-                    <i class="fas fa-arrow-left"></i> Volver al inicio
+                    <i class="fas fa-arrow-left"></i> Volver a la raíz
                 </button>
                 <span id="folder-breadcrumb-trail"></span>
             </div>
@@ -72,6 +106,7 @@
                 <!-- Los personajes se generarán dinámicamente aquí -->
             </div>
 
+            </div>
             <div id="book-container" class="book-container hidden">
                 <!-- Contenido del libro -->
                 <div class="book">
@@ -1089,7 +1124,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="src/supabase-config.js"></script>
     <script src="src/globals.js"></script>
-    <script src="src/auth.js?v=org1"></script>
+    <script src="src/auth.js?v=home1"></script>
     <script src="src/ui.js?v=atlas1"></script>
     <script src="src/book.js?v=atlas1"></script>
     
@@ -1100,7 +1135,7 @@
     
     <dialog id="cp-dialog"></dialog>
     <script src="src/privacy.js?v=atlas1"></script>
-    <script src="src/organizer.js?v=version2"></script>
+    <script src="src/organizer.js?v=home1"></script>
 <script src="src/atlas.js?v=atlas1"></script>
     <script src="src/main.js?v=atlas1"></script>
 </body>
