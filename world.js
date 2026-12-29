@@ -95,14 +95,16 @@ function cartography(){
  const maps=places.filter(a=>a.map_path&&!a.archived)
  const p=maps.find(a=>a.id===mapId)||maps.find(a=>!a.parent_id)||maps[0]
  mapId=p?.id
- const last=camera?.id===p?.id&&camera?.path===p?.map_path?camera:null
+
  const box=el(root,'div',null,'cart'),head=el(box,'div',null,'ctop')
- el(head,'strong','Atlas')
+ if(!p)el(head,'strong','Atlas')
+ else box.classList.add('immersive')
+ btn(head,'‹ Inicio',()=>homeBtn.click(),'cexit')
  if(p)select(head,'Mapa actual',maps.map(a=>[a.id,trail(a)]),p.id,showMap)
  btn(head,'Lugares',()=>open())
  if(p)btn(head,'Ver ficha',()=>open(p.id))
  btn(head,'＋ Nuevo mapa',()=>edit(null,null,false,{upload:true}),'addmap')
- if(last?.wide)box.classList.add('cwide')
+ 
  const layout=el(box,'div',null,'clayout')
  const stage=el(layout,'div',null,'cstage'),side=el(layout,'aside',null,'cside')
  if(!p){
@@ -146,7 +148,7 @@ function cartography(){
  const saved=!center&&camera?.id===p.id&&camera.path===p.map_path?camera:null
  const ratio=Math.min(stage.clientWidth/img.naturalWidth,stage.clientHeight/img.naturalHeight)
  w=img.naturalWidth*ratio;h=img.naturalHeight*ratio
- z=saved?.z||1;x=stage.clientWidth/2-w*z*(saved?.u??.5);y=stage.clientHeight/2-h*z*(saved?.v??.5);position()
+ z=saved?.z||(center?1:Math.min(2.5,Math.max(stage.clientWidth/w,stage.clientHeight/h)));x=stage.clientWidth/2-w*z*(saved?.u??.5);y=stage.clientHeight/2-h*z*(saved?.v??.5);position()
  }
  function zoom(f,a=stage.clientWidth/2,b=stage.clientHeight/2){
  const old=z;z=Math.min(15,Math.max(.5,z*f))
@@ -155,9 +157,29 @@ function cartography(){
  btn(zooms,'＋',()=>zoom(1.35)).title='Acercar'
  const reset=btn(zooms,'100 %',()=>fit(true));reset.title='Encuadrar mapa'
  btn(zooms,'−',()=>zoom(1/1.35)).title='Alejar'
- const full=btn(zooms,last?.wide?'×':'⛶',()=>{full.textContent=box.classList.toggle('cwide')?'×':'⛶';position()})
- full.title='Alternar pantalla completa'
- box.onkeydown=e=>{if(e.key==='Escape'){box.classList.remove('cwide');full.textContent='⛶';position()}}
+ const drawer=el(layout,'aside',null,'cdrawer')
+ drawer.setAttribute('aria-label','Información del lugar')
+ const toggle=btn(box,'☰',()=>pane(box.dataset.pane?'':tool==='Explorar'&&drawer.childElementCount?'detail':'index'),'ctab')
+ toggle.setAttribute('aria-label','Mostrar u ocultar panel lateral')
+ function pane(key){
+ box.dataset.pane=key
+ drawer.hidden=key!=='detail'
+ side.hidden=key!=='index'
+ toggle.textContent=key?'‹':'☰'
+ toggle.setAttribute('aria-expanded',String(!!key))
+ }
+ function dismiss(){
+ pane('')
+ overlay.querySelector('.chosen')?.classList.remove('chosen')
+ }
+ box.onkeydown=e=>{if(e.key==='Escape')dismiss()}
+ stage.oncontextmenu=e=>{
+ if(tool!=='Explorar'||!w||e.target.closest('button,input'))return
+ const r=world.getBoundingClientRect()
+ const point=[(e.clientX-r.left)*100/r.width,(e.clientY-r.top)*100/r.height]
+ if(point.some(n=>n<0||n>100))return
+ e.preventDefault();edit(null,p,false,{point:point.map(n=>+n.toFixed(3))})
+ }
  img.onload=()=>fit();img.onerror=()=>hint.textContent='No se pudo abrir la imagen.'
  observer=new ResizeObserver(()=>fit());observer.observe(stage)
  picture(img,p.map_path).then(()=>{if(!img.src)img.onerror()})
@@ -192,6 +214,7 @@ function cartography(){
  function marker(pt,name,fn,cls){
  const b=btn(overlay,name,fn,cls)
  b.style.left=pt[0]+'%';b.style.top=pt[1]+'%';b.title=name
+ if(cls==='cplace'){b.setAttribute('aria-label',name);b.replaceChildren();el(b,'span',name)}
  if(pt[0]>75)b.classList.add('cright')
  if(pt[0]<25)b.classList.add('cleft')
  return b
@@ -211,29 +234,74 @@ function cartography(){
  }
  function render(){
  overlay.replaceChildren();svg.replaceChildren()
- if(!hidden.has('Lugar'))for(const a of inside)if(a.x!=null&&a!==target)marker([a.x,a.y],a.name,()=>inspect(a),'cplace')
+ if(!hidden.has('Lugar'))for(const a of inside)if(a.x!=null&&a!==target)marker([a.x,a.y],a.name,()=>inspect(a),'cplace').dataset.place=a.id
  for(const a of data)if(!hidden.has(a.kind)&&a!==selected)draw(a)
  if(tool!=='Explorar')draw({kind:tool,points,name:target?.name||label,color},true)
  world.classList.toggle('drawing',tool!=='Explorar')
  }
  function inspect(a){
  if(tool!=='Explorar')return
+ dismiss()
  panel.replaceChildren()
- const loc=inside.includes(a)
- el(panel,'small',a.kind)
- el(panel,'h3',a.name)
- if(loc){
- if(a.details['Descripción'])el(panel,'p',a.details['Descripción'])
- btn(panel,'Ver ficha',()=>open(a.id))
- if(a.map_path)btn(panel,'Abrir mapa',()=>showMap(a.id))
- if(isCiv(a))btn(panel,'Civilización',()=>switchTo(true,a.id))
- if(mine(a))btn(panel,a.x==null?'Ubicar':'Mover',()=>choose('Lugar',a))
- }else if(mine(p)){
+ if(!inside.includes(a)){
+ pane('index')
+ el(panel,'small',a.kind);el(panel,'h3',a.name)
+ if(mine(p)){
  btn(panel,'Editar',()=>choose(a.kind,null,a))
  btn(panel,'Quitar',()=>{if(confirm('¿Quitar este elemento del mapa?'))persist(p,{details:{...p.details,drawings:data.filter(d=>d!==a)}})})
  }
- btn(panel,'Cerrar',()=>panel.replaceChildren())
- side.scrollTop=0
+ btn(panel,'Cerrar',dismiss);side.scrollTop=0;return
+ }
+ drawer.replaceChildren()
+ const banner=el(drawer,'div',null,'dbanner')
+ const path=a.images[0]||a.map_path||p.map_path
+ const pic=el(banner,'img');pic.alt=''
+ if(path===p.map_path){pic.src=img.src;pic.style.objectPosition=(a.x??50)+'% '+(a.y??50)+'%'}
+ else picture(pic,path)
+ btn(banner,'×',dismiss,'dclose').setAttribute('aria-label','Cerrar desglose')
+ const sheet=el(drawer,'div',null,'dsheet')
+ el(sheet,'small',a.kind+'  ·  '+p.name)
+ el(sheet,'h2',a.name)
+ const row=el(sheet,'div',null,'wrow')
+ btn(row,'Ver ficha',()=>open(a.id))
+ if(a.map_path)btn(row,'Abrir mapa',()=>showMap(a.id))
+ if(isCiv(a))btn(row,'Civilización',()=>switchTo(true,a.id))
+ if(mine(a)){
+ btn(row,'Editar',()=>edit(a,null,false,{returnMap:p.id}))
+ btn(row,a.x==null?'Ubicar':'Mover',()=>choose('Lugar',a))
+ }
+ if(a.details['Descripción'])el(sheet,'p',a.details['Descripción'])
+ const facts=el(sheet,'div',null,'dfacts')
+ for(const k of ['Capital','Forma de gobierno','Casa gobernante',...fields.slice(1),...Object.values(sections).flat().filter(k=>!['Capital','Forma de gobierno','Casa gobernante'].includes(k))]){
+ if(!a.details[k])continue
+ const tile=el(facts,'article')
+ if(String(a.details[k]).length>45)tile.className='wfull'
+ el(tile,'strong',k);el(tile,'div',a.details[k])
+ }
+ characters(a,sheet)
+ const sub=children(a.id)
+ if(sub.length){
+ el(sheet,'h3','Lugares internos')
+ const links=el(sheet,'div',null,'wrow')
+ for(const child of sub)btn(links,child.name,()=>child.map_path?showMap(child.id):open(child.id))
+ }
+ if(a.images.length){
+ const photos=el(sheet,'div',null,'wrow wphotos')
+ for(const path of a.images){let b=btn(photos,'',()=>light(path,a.name)),photo=el(b,'img');photo.alt='Ampliar imagen de '+a.name;picture(photo,path)}
+ }
+ if(!facts.children.length&&!a.details['Descripción']&&!a.people.length&&!sub.length)el(sheet,'p','Todavía no hay detalles registrados.')
+ pane('detail');drawer.scrollTop=0
+ const pin=[...overlay.querySelectorAll('.cplace')].find(b=>b.dataset.place===a.id)
+ if(pin){
+ pin.classList.add('chosen')
+ const mobile=matchMedia('(max-width:760px)').matches
+ const left=mobile?0:drawer.offsetWidth
+ const bottom=mobile?drawer.offsetHeight:0
+ const px=x+w*z*a.x/100,py=y+h*z*a.y/100
+ if(px<left+90||px>stage.clientWidth-42)x+=(stage.clientWidth+left)/2-px
+ if(py<138||py>stage.clientHeight-bottom-90)y+=(stage.clientHeight-bottom)/2-py
+ position()
+ }
  }
  async function persist(record,patch){
  if(busy||!mine(record))return
@@ -246,11 +314,12 @@ function cartography(){
  const buttons=new Map()
  let save,back
  function state(){
- hint.textContent=tool==='Explorar'?'Arrastrá para explorar · Rueda para acercar':tool==='Lugar'?(target?'Elegí la nueva posición y guardá':'Tocá el mapa para crear un lugar'):tool==='Rótulo'?'Tocá donde va el rótulo':'Tocá el mapa para sumar puntos · '+points.length+' trazados'
+ hint.textContent=tool==='Explorar'?'':tool==='Lugar'?(target?'Elegí la nueva posición y guardá':'Tocá el mapa para crear un lugar'):tool==='Rótulo'?'Tocá donde va el rótulo':'Tocá el mapa para sumar puntos · '+points.length+' trazados'
  if(save)save.disabled=points.length<(tool==='Región'?3:tool==='Ruta'?2:1)||(!target&&!label.trim())
  if(back)back.disabled=!points.length
  }
  function choose(next,loc=null,item=null){
+ dismiss();if(next!=='Explorar')pane('index')
  tool=next;target=loc;selected=item;points=item?structuredClone(item.points):[]
  color=item?.color||'#ffcf75';label=item?.name||'';save=back=null
  panel.replaceChildren()
@@ -279,6 +348,7 @@ function cartography(){
  for(const key of ['Explorar','Lugar',...(mine(p)?kinds.slice(1):[])]){
  const b=btn(tools,key,()=>{if(!points.length||confirm('¿Descartar el trazado actual?'))choose(key)});buttons.set(key,b)
  }
+ btn(side,'Cerrar panel',dismiss)
  el(side,'h3','Capas')
  const layers=el(side,'div',null,'clayers')
  for(const k of kinds){
@@ -286,7 +356,7 @@ function cartography(){
  b.setAttribute('aria-pressed','true')
  }
  el(side,'h3','En este mapa')
- const search=el(side,'input');search.type='search';search.placeholder='Buscar en el mapa';search.setAttribute('aria-label',search.placeholder)
+ const search=el(head,'input');search.type='search';search.placeholder='Buscar en el mapa';search.setAttribute('aria-label',search.placeholder)
  const list=el(side,'div',null,'clist')
  function refresh(){
  list.replaceChildren()
@@ -303,7 +373,12 @@ function cartography(){
  }
  if(!list.children.length)el(list,'p',search.value?'Sin resultados.':'Elegí Lugar y tocá el mapa para colocar el primer marcador.')
  }
- search.oninput=refresh;refresh();choose('Explorar')
+ search.onfocus=()=>pane('index')
+ search.onclick=()=>pane('index')
+ search.oninput=()=>{pane('index');refresh()}
+ search.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()}
+ btn(head,'Capas',()=>pane(box.dataset.pane==='index'?'':'index'),'cindex')
+ refresh();choose('Explorar')
 }
 function paint(){
  observer?.disconnect()
@@ -442,9 +517,9 @@ function detail(p){
  if(inside.length){el(root,'h2','Dentro de '+p.name);cards(root,inside)}
  if(!inside.length&&!p.images.length&&!p.map_path&&!grid.children.length&&!p.people.length)el(root,'p','Todavía no hay detalles para este lugar.','wstatus')
 }
-function characters(p){
+function characters(p,host=root){
  if(p.people.length){
- el(root,'h2','Personajes vinculados');let links=el(root,'div',null,'wrow')
+ el(host,'h2','Personajes vinculados');let links=el(host,'div',null,'wrow')
  for(let a of p.people){let x=person(a.id);if(x)btn(links,x.name+' · '+a.role,()=>{leave();enterShelf();loadCharacterDetails(x.id,x.user_id)})
  else if(mine(p))el(links,'span','Ficha no disponible')}
  }
@@ -594,7 +669,7 @@ function edit(old=null,parent=null,asCiv=civ,cart=null){
  else{const {data,error}=await supabaseClient.from('world_places').insert(patch).select('id').single();if(error)throw error;saved=data.id}
  if(actor!==user)return
  dirty=false;modal.close();if(asCiv!==civ)mode(asCiv);active=saved;studio=!!cart
- if(cart)mapId=cart.upload?saved:parentId
+ if(cart)mapId=cart.returnMap||(cart.upload?saved:parentId)
  filter=scope=term='';await reload();window.scrollTo(0,0)
  }catch(e){status.textContent=fail(e)}finally{busy=false;form.inert=false}
  }
