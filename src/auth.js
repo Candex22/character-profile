@@ -89,6 +89,7 @@ function setupAuthEventListeners() {
         cpDialog.close();
         await supabaseClient.auth.signOut();
         currentUser = null;
+        onHome = true;
         viewingUserId = null;
         characters = [];
         folders = [];
@@ -189,7 +190,7 @@ async function setAuthenticatedUser(user) {
     }
 
     updateUIForAuthState();
-    loadCharacters();
+    loadCharacters().then(renderHomeRecent);
 }
 
 // Actualizar la interfaz según el estado de autenticación
@@ -307,6 +308,7 @@ async function showPublicLibraries() {
 
                 console.log(`Cambiando a la biblioteca de usuario ID: ${userId}, Usuario: ${username}`);
 
+                onHome = false;
                 viewingUserId = userId;
                 viewingUsername = username; // Guardar el nombre del usuario que estamos viendo
 
@@ -350,22 +352,81 @@ function setLibraryMenu(open = false) {
     libraryNav.hidden = !currentUser || (narrowNav.matches && !expanded);
 }
 
+let onHome = true;
+const home = document.getElementById('home');
+const homeBtn = document.getElementById('home-btn');
+
+function renderHomeRecent() {
+    const list = document.getElementById('home-list');
+    list.replaceChildren();
+    if (onHome && currentUser && viewingUserId === currentUser.id) {
+        const own = new Map(characters.filter(c => c.user_id === currentUser.id).map(c => [c.id,c]));
+        for (const id of window.organizer?.recent() || []) {
+            const c = own.get(id);
+            if (!c) continue;
+            const button = document.createElement('button');
+            button.textContent = c.name || 'Sin nombre';
+            button.onclick = () => {
+                enterShelf();
+                loadCharacterDetails(id,c.user_id);
+            };
+            list.append(button);
+            if (list.childElementCount === 4) break;
+        }
+    }
+    document.getElementById('home-recent').hidden = !list.childElementCount;
+}
+
+function enterShelf(view = '') {
+    if (!currentUser) return;
+    onHome = false;
+    refreshLibraryMenu();
+    window.scrollTo(0,0);
+    if (viewingUserId !== currentUser.id) return loadMyLibrary();
+    window.organizer?.clear();
+    openFolder(null);
+    if (view) {
+        const select = document.getElementById('xview');
+        select.value = view;
+        select.dispatchEvent(new Event('input'));
+    }
+    document.getElementById('xq').focus({preventScroll:true});
+}
+
+function goHome() {
+    if (!currentUser) return;
+    onHome = true;
+    if (viewingUserId !== currentUser.id) {
+        viewingUserId = currentUser.id;
+        viewingUsername = currentUser.username;
+        loadCharacters().then(renderHomeRecent);
+        updateUIForAuthState();
+    } else refreshLibraryMenu();
+    window.scrollTo(0,0);
+    document.getElementById('home-title').focus({preventScroll:true});
+}
+
+homeBtn.onclick = goHome;
+document.getElementById('home-brand').onclick = goHome;
+document.getElementById('home-public').onclick = showPublicLibraries;
+home.querySelectorAll('[data-shelf]').forEach(button => {
+    button.onclick = () => enterShelf(button.dataset.shelf);
+});
+
 function refreshLibraryMenu() {
+    home.hidden = !currentUser || !onHome;
+    document.getElementById('shelves').hidden = !currentUser || onHome;
+    homeBtn.setAttribute('aria-current',onHome ? 'page' : 'false');
+    renderHomeRecent();
     setLibraryMenu();
-    const mine = currentUser && viewingUserId === currentUser.id;
+    const mine = !onHome && currentUser && viewingUserId === currentUser.id;
     myLibraryBtn.setAttribute('aria-current',mine ? 'page' : 'false');
-    publicLibrariesBtn.setAttribute('aria-current',mine ? 'false' : 'page');
+    publicLibrariesBtn.setAttribute('aria-current',mine || onHome ? 'false' : 'page');
 }
 
 libraryToggle.addEventListener('click',()=>setLibraryMenu(libraryNav.hidden));
 narrowNav.addEventListener('change',()=>setLibraryMenu());
-myLibraryBtn.addEventListener('click',()=>{
-    if (!currentUser) return;
-    setLibraryMenu();
-    window.scrollTo(0,0);
-    if (viewingUserId !== currentUser.id) loadMyLibrary();
-    else openFolder(null);
-});
+myLibraryBtn.addEventListener('click',()=>enterShelf());
 libraryNav.addEventListener('click',e=>{
     if (e.target.closest('button')) setLibraryMenu();
 });

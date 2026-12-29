@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300">
+<defs>
+ <radialGradient id="sky"><stop stop-color="#ffdaad"/><stop offset=".46" stop-color="#b38cbe"/><stop offset="1" stop-color="#513975" stop-opacity="0"/></radialGradient>
+ <path id="star" d="M0-7 1-1 5 0 1 1 0 7-1 1-5 0-1-1Z"/>
+ <g id="spire"><path d="M-11 0V-70H-15L0-119 15-70H11V0Z"/><path d="M0-118v-19l20 4-20 6" stroke="#302449"/><path stroke="#ffdfa3" stroke-width="3" d="M0-62v10M-5-40v7M5-40v7"/></g>
+</defs>
+<ellipse fill="url(#sky)" cx="515" cy="190" rx="390" ry="278"/>
+<circle cx="515" cy="157" r="103" fill="#ffedc7"/>
+<g fill="none" stroke="#ffdfa3" opacity=".6">
+<circle cx="515" cy="157" r="121"/><circle cx="515" cy="157" r="130"/>
+<ellipse cx="515" cy="157" rx="265" ry="57" transform="rotate(-16 515 157)"/>
+</g>
+<g fill="#ffe6ad">
+<circle cx="130" cy="9" r="0.65"/><circle cx="303" cy="22" r="1"/><circle cx="476" cy="61" r="1.3"/><circle cx="649" cy="126" r="0.65"/><circle cx="161" cy="37" r="1"/><circle cx="334" cy="154" r="1.3"/><circle cx="507" cy="117" r="0.65"/><circle cx="680" cy="106" r="1"/><circle cx="192" cy="121" r="1.3"/><circle cx="365" cy="162" r="0.65"/><circle cx="538" cy="49" r="1"/><circle cx="711" cy="142" r="1.3"/><circle cx="223" cy="81" r="0.65"/><circle cx="396" cy="46" r="1"/><circle cx="569" cy="37" r="1.3"/><circle cx="742" cy="54" r="0.65"/><circle cx="254" cy="97" r="1"/><circle cx="427" cy="166" r="1.3"/><circle cx="600" cy="81" r="0.65"/><circle cx="773" cy="22" r="1"/><circle cx="285" cy="169" r="1.3"/><circle cx="458" cy="162" r="0.65"/><circle cx="631" cy="181" r="1"/><circle cx="143" cy="46" r="1.3"/><circle cx="316" cy="117" r="0.65"/><circle cx="489" cy="34" r="1"/><circle cx="662" cy="157" r="1.3"/><circle cx="174" cy="126" r="0.65"/><circle cx="347" cy="121" r="1"/><circle cx="520" cy="142" r="1.3"/><circle cx="693" cy="9" r="0.65"/><circle cx="205" cy="82" r="1"/><circle cx="378" cy="181" r="1.3"/><circle cx="551" cy="126" r="0.65"/><circle cx="724" cy="97" r="1"/><circle cx="236" cy="94" r="1.3"/><circle cx="409" cy="117" r="0.65"/><circle cx="582" cy="166" r="1"/><circle cx="755" cy="61" r="1.3"/><circle cx="267" cy="162" r="0.65"/><circle cx="440" cy="109" r="1"/><circle cx="613" cy="82" r="1.3"/><circle cx="786" cy="81" r="0.65"/><circle cx="298" cy="106" r="1"/><circle cx="471" cy="157" r="1.3"/><circle cx="644" cy="54" r="0.65"/><circle cx="156" cy="157" r="1"/><circle cx="329" cy="106" r="1.3"/><circle cx="502" cy="81" r="0.65"/><circle cx="675" cy="82" r="1"/><circle cx="187" cy="109" r="1.3"/><circle cx="360" cy="162" r="0.65"/><circle cx="533" cy="61" r="1"/><circle cx="706" cy="166" r="1.3"/><circle cx="218" cy="117" r="0.65"/><circle cx="391" cy="94" r="1"/><circle cx="564" cy="97" r="1.3"/><circle cx="737" cy="126" r="0.65"/><circle cx="249" cy="181" r="1"/><circle cx="422" cy="82" r="1.3"/><circle cx="595" cy="9" r="0.65"/><circle cx="768" cy="142" r="1"/><circle cx="280" cy="121" r="1.3"/><circle cx="453" cy="126" r="0.65"/><circle cx="626" cy="157" r="1"/><circle cx="138" cy="34" r="1.3"/>
+<use href="#star" x="515" y="27"/><use href="#star" x="302" y="91"/><use href="#star" x="675" y="50"/><use href="#star" x="735" y="100"/><use href="#star" x="382" y="157"/>
+</g>
+<path fill="#826897" d="M0 300 224 211 270 224 359 150 394 192 434 168 570 230 695 133 721 150 800 84V300Z"/>
+<path fill="#594576" d="M0 300 255 180 365 244 424 209 570 253 677 171 716 202 800 154V300Z"/>
+<g fill="#302449">
+<use href="#spire" transform="translate(457 228) scale(.7)"/><use href="#spire" transform="translate(489 211) scale(.9)"/>
+<use href="#spire" transform="translate(518 208) scale(1.25)"/><use href="#spire" transform="translate(548 212) scale(.8)"/><use href="#spire" transform="translate(571 225) scale(.59)"/>
+<path d="M435 246V212H469V180L495 157 520 180V206H541V194H585V250Z"/>
+<path d="M0 300 179 261 289 283 420 238 441 215 528 203 591 219 625 256 710 228 800 184V300Z"/>
+<path stroke="#ffdfa3" stroke-width="4" d="M484 183v9M495 178v14M506 183v9M553 200v8M565 200v8"/>
+</g></svg>

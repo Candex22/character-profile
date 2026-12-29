@@ -252,7 +252,7 @@ X('xtpl').onclick=()=>{
    cpButton('Quitar',row,()=>{if(confirm('¿Quitar esta plantilla?')){prefs.templates.splice(i,1);persistX();X('xtpl').click()}})
  })
 };
-window.organizer={reset,library,select,paint,decorate:decorateX,remember,forget,removed:refresh,clear:clearX,
+window.organizer={recent:()=>prefs.recent.slice(),reset,library,select,paint,decorate:decorateX,remember,forget,removed:refresh,clear:clearX,
  tabs:renderTabsX,page:n=>{if(currentCharacterId&&tabsX.has(currentCharacterId))tabsX.set(currentCharacterId,n)},
  saved:c=>{if(tabs.has(c.id))tabs.get(c.id).name=c.name;refresh()}};
 })();
