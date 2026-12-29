@@ -1,0 +1,266 @@
+// Atlas geográfico. Las fichas de personajes mantienen su propio editor.
+;(()=>{
+'use strict'
+const $=id=>document.getElementById(id),root=$('world'),modal=$('world-form'),nav=$('world-nav')
+const types=['Mapa mundial','Plano de existencia','Dimensión','Continente','Imperio','Reino','País','Territorio','Región','Provincia','Isla','Ciudad','Pueblo','Aldea','Castillo','Residencia','Bosque','Montaña','Mar','Océano','Río','Lago','Desierto','Ruinas','Lugar secreto','Santuario','Otro']
+const fields=['Descripción','Clima','Población','Especies','Recursos','Organizaciones','Acceso','Historia','Acontecimientos','Festividades','Tramas en curso']
+const roles=['Habitante','Gobernante actual','Gobernante anterior','Nació aquí','Visitante','Guardián']
+const access={public:'Público',og:'OGuser y superiores',mod:'Moderador y Admin',admin:'Admin',private:'Privado'}
+const el=(p,t,v,cls)=>{let e=document.createElement(t);if(v!=null)e.textContent=v;if(cls)e.className=cls;p.append(e);return e}
+const btn=(p,t,f,cls)=>{let e=el(p,'button',t,cls);e.type='button';e.onclick=f;return e}
+function select(p,label,data,v,change){
+ let s=el(p,'select');s.setAttribute('aria-label',label)
+ for(let [k,n] of data)s.add(new Option(n,k))
+ s.value=v;s.onchange=()=>change(s.value);return s
+}
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const fail=e=>e?.message||String(e)
+let actor=null,places=[],people=[],ticket=0,term='',filter='',scope='',active=null,busy=false,dirty=false,urls=[]
+const mine=p=>actor===p.owner_id,place=id=>places.find(p=>p.id===id&&!p.archived),person=id=>people.find(p=>p.id===id)
+const children=id=>places.filter(p=>!p.archived&&p.parent_id===id)
+const bucket=()=>supabaseClient.storage.from('world-images')
+function chain(p){
+ const list=[]
+ while(p&&!list.includes(p)){list.unshift(p);p=place(p.parent_id)}
+ return list
+}
+const trail=p=>chain(p).map(x=>x.name).join(' › ')
+function clearURLs(){urls.forEach(x=>URL.revokeObjectURL(x));urls=[]}
+function leave(){
+ ++ticket;root.hidden=true;root.replaceChildren();nav.removeAttribute('aria-current');actor=null;places=[];people=[];clearURLs()
+ if(modal.open)modal.close()
+}
+for(const k of ['home-btn','home-brand','my-library-btn','logout-btn'])$(k).addEventListener('click',leave,true)
+new MutationObserver(()=>{if(!root.hidden&&(!currentUser||actor!==currentUser.id||!$('shelves').hidden||!home.hidden))leave()}).observe(root.parentElement,{subtree:true,attributes:true,attributeFilter:['hidden']})
+nav.onclick=$('world-enter').onclick=()=>{
+ if(!currentUser)return
+ goHome();actor=currentUser.id;home.hidden=true;root.hidden=false;nav.setAttribute('aria-current','page');homeBtn.removeAttribute('aria-current')
+ term=filter=scope='';active=null;reload()
+}
+async function reload(){
+ const n=++ticket
+ root.replaceChildren();el(root,'p','Cargando el atlas…','wstatus')
+ try{
+ const [a,b]=await Promise.all([supabaseClient.rpc('world_directory'),cpRead('links')])
+ if(n!==ticket||actor!==currentUser?.id)return
+ if(a.error||b.error)throw a.error||b.error
+ places=a.data||[];people=b.data||[]
+ paint()
+ }catch(e){if(n===ticket){root.replaceChildren();el(root,'p',fail(e),'wstatus');btn(root,'Reintentar',reload)}}
+}
+async function picture(img,path){
+ if(!path)return
+ if(path.startsWith('blob:')){img.src=path;return}
+ try{
+ let {data,error}=await bucket().createSignedUrl(path,900)
+ if(error)throw error
+ if(img.isConnected)img.src=data.signedUrl
+ }catch{img.alt='Imagen no disponible'}
+}
+function open(id=null){active=id;paint();window.scrollTo(0,0)}
+function paint(){
+ root.replaceChildren()
+ const p=place(active),hero=el(root,'div',null,'whero')
+ const crumb=el(hero,'div',null,'wrow wcrumb')
+ btn(crumb,'Inicio',()=>homeBtn.click())
+ if(p)btn(crumb,'Atlas',()=>open())
+ for(const a of chain(p).slice(0,-1))btn(crumb,a.name,()=>open(a.id))
+ el(hero,'h1',p?p.name:'Atlas')
+ el(hero,'p',p?[p.kind,access[p.visibility],mine(p)?'Tu ficha':''].filter(Boolean).join('  ·  '):'Explorá los territorios, sus habitantes y los caminos que los conectan.')
+ let actions=el(hero,'div',null,'wrow')
+ btn(actions,p?'＋ Lugar dentro de este territorio':'＋ Nuevo lugar',()=>edit(null,p),'wprimary')
+ if(p&&mine(p)){btn(actions,'Editar',()=>edit(p));btn(actions,'Archivar',()=>archive(p))}
+ if(p)detail(p);else directory()
+}
+function directory(){
+ const bar=el(root,'div',null,'wrow wbar'),q=el(bar,'input');q.type='search';q.placeholder='Buscar por lugar, descripción o personaje';q.setAttribute('aria-label','Buscar en el Atlas');q.value=term
+ const typesHere=[...new Set(places.map(p=>p.kind))].sort()
+ select(bar,'Tipo de lugar',[['','Todos los tipos'],...typesHere.map(x=>[x,x])],filter,x=>{filter=x;draw()})
+ select(bar,'Colección',[['','Todos los lugares'],['root','Territorios principales'],['map','Con mapa'],['own','Mis lugares'],['bin','Archivados']],scope,x=>{scope=x;draw()})
+ let area=el(root,'div')
+ function draw(){
+ area.replaceChildren()
+ const rows=places.filter(p=>p.archived===(scope==='bin')&&(!filter||filter===p.kind)&&
+ (scope!=='own'||mine(p))&&(scope!=='map'||p.map_path)&&(scope!=='root'||!place(p.parent_id))&&
+ norm([trail(p),p.kind,...Object.values(p.details),...p.people.map(a=>person(a.id)?.name)].join(' ')).includes(norm(term)))
+ if(!rows.length){
+ let empty=el(area,'div',null,'wempty')
+ if(!places.length){el(empty,'h2','¿Por dónde empieza tu mundo?');el(empty,'p','Creá un continente, un reino o un lugar más pequeño. Podés agregar el mapa después.');btn(empty,'Crear el primer lugar',()=>edit())}
+ else {el(empty,'h2','Sin lugares en esta vista');btn(empty,'Ver todos',()=>{term=scope=filter='';paint()})}
+ return
+ }
+ el(area,'p',rows.length===1?'1 lugar':rows.length+' lugares','wcount')
+ cards(area,rows)
+ }
+ q.oninput=()=>{term=q.value;draw()};draw()
+}
+function cards(p,rows){
+ let list=el(p,'div',null,'wcards')
+ for(let r of rows){
+ const card=btn(list,'',()=>r.archived?archive(r):open(r.id),'wcard')
+ let cover=el(card,'div',null,'wcover')
+ if(r.images[0]||r.map_path){let img=el(cover,'img');img.loading='lazy';img.alt='';picture(img,r.images[0]||r.map_path)}
+ else el(cover,'span','✧')
+ let info=el(card,'div',null,'wpad')
+ el(info,'small',[r.kind,r.archived?'Restaurar':r.visibility==='public'?'':access[r.visibility]].filter(Boolean).join(' · '))
+ el(info,'strong',r.name)
+ el(info,'span',place(r.parent_id)?trail(place(r.parent_id)):r.map_path?'Mapa disponible':'Ver ficha →')
+ }
+}
+function detail(p){
+ const inside=children(p.id)
+ if(p.map_path){
+ el(root,'h2','Mapa de '+p.name)
+ let board=map(root,p.map_path,p.name)
+ for(const a of inside)if(a.x!=null)pin(board,a,()=>open(a.id))
+ if(!inside.length)el(root,'p','Agregá un lugar dentro de este territorio para ubicarlo en el mapa.','wcount')
+ }
+ if(p.images.length){
+ const gallery=el(root,'div',null,'wrow wphotos')
+ for(const path of p.images){let b=btn(gallery,'',()=>light(path,p.name)),img=el(b,'img');img.alt='Ampliar imagen de '+p.name;picture(img,path)}
+ }
+ const grid=el(root,'div',null,'wgrid')
+ for(const label of fields)if(p.details[label]){let tile=el(grid,'article',null,['Historia','Descripción'].includes(label)?'wfull':'');el(tile,'strong',label);el(tile,'p',p.details[label])}
+ if(p.people.length){
+ el(root,'h2','Personajes vinculados');let links=el(root,'div',null,'wrow')
+ for(let a of p.people){let x=person(a.id);if(x)btn(links,x.name+' · '+a.role,()=>{leave();enterShelf();loadCharacterDetails(x.id,x.user_id)})
+ else if(mine(p))el(links,'span','Ficha no disponible')}
+ }
+ if(inside.length){el(root,'h2','Dentro de '+p.name);cards(root,inside)}
+ if(!inside.length&&!p.images.length&&!p.map_path&&!grid.children.length&&!p.people.length)el(root,'p','Todavía no hay detalles para este lugar.','wstatus')
+}
+function light(path,name){
+ const d=el(document.body,'dialog',null,'wlight');btn(d,'Cerrar',()=>d.close());let img=el(d,'img');img.alt=name;picture(img,path);d.onclose=()=>d.remove();d.showModal()
+}
+function map(p,path,name){
+ const frame=el(p,'div',null,'wframe'),bar=el(frame,'div',null,'wrow'),scroll=el(frame,'div',null,'wscroll'),board=el(scroll,'div',null,'wmap')
+ let zoom=100
+ function resize(x){zoom=Math.max(100,Math.min(400,x));board.style.width=zoom+'%';reset.textContent=zoom+' %'}
+ btn(bar,'−',()=>resize(zoom-50));let reset=btn(bar,'100 %',()=>resize(100));btn(bar,'＋',()=>resize(zoom+50));btn(bar,'Ampliar imagen',()=>light(path,name))
+ const img=el(board,'img');img.alt='Mapa de '+name;img.draggable=false;picture(img,path)
+ return board
+}
+function pin(board,a,click){
+ let b=btn(board,'',click,'wpin');b.style.left=a.x+'%';b.style.top=a.y+'%';b.title=a.name;b.setAttribute('aria-label',a.name)
+ let s=el(b,'span',a.name);if(a.x>55)s.style.right='100%';else s.style.left='100%'
+ return b
+}
+async function archive(p){
+ if(busy||!mine(p)||!confirm(p.archived?'¿Restaurar «'+p.name+'»?':'¿Archivar «'+p.name+'»? Sus lugares internos seguirán disponibles. Podés restaurarlo después.'))return
+ busy=true
+ try{await update(p,{archived:!p.archived});active=p.archived?p.id:null;scope='';await reload()}catch(e){showNotification(fail(e),'error')}finally{busy=false}
+}
+async function update(p,patch){
+ const {data,error}=await supabaseClient.from('world_places').update(patch).eq('id',p.id).eq('revision',p.revision).select('id').maybeSingle()
+ if(error)throw error;if(!data)throw Error('Esta ficha cambió en otra sesión. Volvé a abrirla antes de guardar.')
+ return data.id
+}
+function edit(old=null,parent=null){
+ if(!actor||busy||old&&!mine(old))return
+ const user=actor
+ modal.replaceChildren();dirty=false
+ const form=el(modal,'form'),top=el(form,'div',null,'wrow wtop')
+ el(top,'h2',old?'Editar lugar':'Nuevo lugar')
+ const cancel=()=>{if(!busy&&(!dirty||confirm('¿Descartar los cambios del lugar?')))modal.close()}
+ btn(top,'Cerrar',cancel)
+ modal.oncancel=e=>{e.preventDefault();cancel()};modal.onclose=()=>{clearURLs();dirty=false}
+ form.oninput=form.onchange=()=>dirty=true
+ const grid=el(form,'div',null,'wgrid')
+ function input(label,value='',tag='input',wide=false){
+ let l=el(grid,'label',label,wide?'wfull':''),i=el(l,tag);i.value=value;return i
+ }
+ const name=input('Nombre',old?.name),kind=input('Tipo de lugar',old?.kind)
+ name.required=kind.required=true;name.maxLength=160;kind.maxLength=80
+ kind.placeholder='Elegí o escribí un tipo';kind.setAttribute('list','world-types')
+ let dl=el(grid,'datalist');dl.id='world-types';types.forEach(t=>dl.append(new Option(t,t)))
+ let parentId=old?.parent_id||parent?.id||'',x=old?.x??null,y=old?.y??null
+ let choices=places.filter(a=>!a.archived&&(!old||!chain(a).includes(old))).map(a=>[a.id,trail(a)])
+ if(parentId&&!place(parentId))choices.push([parentId,'Territorio no disponible'])
+ select(el(grid,'label','Ubicación'),'Territorio mayor',[['','Sin territorio mayor'],...choices],parentId,v=>{parentId=v;x=y=null;locate()})
+ let vis=select(el(grid,'label','Visibilidad de esta ficha'),'Visibilidad',Object.entries(access),old?.visibility||'public',()=>{})
+ el(grid,'small','Cada lugar tiene su propia privacidad. Si el territorio superior está oculto, se omiten su nombre y la posición del marcador. Se mantienen los permisos de administración.','wfull')
+ let locator=el(grid,'div',null,'wfull')
+ function locate(){
+ locator.replaceChildren();let a=place(parentId)
+ if(!a?.map_path){if(a)el(locator,'small','El territorio elegido todavía no tiene mapa.');return}
+ el(locator,'strong','Posición en '+a.name);el(locator,'p','Tocá el mapa para ubicar el lugar o completá sus coordenadas.')
+ let board=map(locator,a.map_path,a.name),bar=el(locator,'div',null,'wrow')
+ const inputs=['Horizontal (%)','Vertical (%)'].map((t,j)=>{let i=el(el(bar,'label',t),'input');i.type='number';i.min=0;i.max=100;i.step='any';i.value=(j?y:x)??'';i.oninput=()=>{let v=i.value===''?null:+i.value;if(j)y=v;else x=v;mark()};return i})
+ function mark(){board.querySelector('.wpin')?.remove();if(x!=null&&y!=null)pin(board,{name:name.value||'Aquí',x,y},()=>{})}
+ function set(a,b){dirty=true;x=a;y=b;inputs[0].value=x??'';inputs[1].value=y??'';mark()}
+ btn(bar,'Quitar marcador',()=>set(null,null))
+ board.classList.add('wplacing')
+ board.onclick=e=>{if(e.target.tagName!=='IMG')return;const r=board.getBoundingClientRect();set(+((e.clientX-r.left)*100/r.width).toFixed(3),+((e.clientY-r.top)*100/r.height).toFixed(3))}
+ mark()
+ }
+ locate()
+ const values={}
+ for(let label of fields)values[label]=input(label,old?.details[label],['Clima','Población','Especies','Recursos','Organizaciones','Acceso'].includes(label)?'input':'textarea',['Descripción','Historia'].includes(label))
+ el(form,'h3','Habitantes y gobernantes')
+ let attached=structuredClone(old?.people||[]),list=el(form,'div',null,'wrow')
+ function draw(){
+ list.replaceChildren()
+ attached.forEach((a,i)=>btn(list,(person(a.id)?.name||'Ficha no disponible')+' · '+a.role+' ×',()=>{attached.splice(i,1);dirty=true;draw()}))
+ }
+ draw()
+ const row=el(form,'div',null,'wrow'),search=el(row,'input');search.placeholder='Filtrar personajes';search.setAttribute('aria-label','Filtrar personajes')
+ const link=select(row,'Personaje',[],'',()=>{}),role=select(row,'Rol',roles.map(r=>[r,r]),roles[0],()=>{})
+ search.oninput=()=>{link.length=0;link.add(new Option('Elegí un personaje',''));for(let a of people)if(norm(a.name).includes(norm(search.value)))link.add(new Option(a.name,a.id))};search.oninput()
+ btn(row,'Vincular',()=>{if(!link.value||attached.some(a=>a.id===link.value&&a.role===role.value))return;attached.push({id:link.value,role:role.value});dirty=true;draw()})
+ el(form,'h3','Mapa e imágenes')
+ el(form,'small','JPG, PNG o WebP de hasta 15 MB por archivo. El mapa se utiliza para ubicar los lugares interiores.')
+ let photos=[...(old?.images||[])],plan=old?.map_path||null
+ const files=new Map()
+ function uploads(title,isMap){
+ let block=el(form,'div',null,'wmedia'),label=el(block,'label',title),file=el(label,'input'),box=el(block,'div',null,'wrow wphotos')
+ file.type='file';file.multiple=!isMap;file.accept='image/jpeg,image/png,image/webp'
+ function show(){
+ box.replaceChildren()
+ for(let path of isMap?(plan?[plan]:[]):photos){
+ const wrap=el(box,'div'),img=el(wrap,'img');img.alt=title;picture(img,path)
+ btn(wrap,'Quitar',()=>{if(isMap)plan=null;else photos=photos.filter(a=>a!==path);dirty=true;show()})
+ }
+ }
+ file.onchange=()=>{
+ for(const f of file.files){
+ if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>15728640){status.textContent='Revisá el formato y el tamaño de '+f.name;continue}
+ if(!isMap&&photos.length>=12){status.textContent='Podés agregar hasta 12 imágenes.';break}
+ let url=URL.createObjectURL(f);urls.push(url);files.set(url,f);if(isMap)plan=url;else photos.push(url)
+ }
+ file.value='';show()
+ };show()
+ }
+ uploads('Mapa del lugar',true);uploads('Galería',false)
+ let status=el(form,'p',null,'werror');status.setAttribute('role','alert')
+ const bottom=el(form,'div',null,'wrow wbottom');btn(bottom,'Cancelar',cancel);let save=el(bottom,'button','Guardar lugar','wprimary');save.type='submit'
+ const uploaded=new Map()
+ async function upload(path){
+ if(!files.has(path))return path
+ if(uploaded.has(path))return uploaded.get(path)
+ const f=files.get(path),dest=user+'/'+crypto.randomUUID()
+ const {error}=await bucket().upload(dest,f,{contentType:f.type,upsert:false})
+ if(error)throw error;uploaded.set(path,dest);return dest
+ }
+ form.onsubmit=async e=>{
+ e.preventDefault();if(busy||user!==currentUser?.id)return
+ if(!name.value.trim()||!kind.value.trim()){status.textContent='Completá el nombre y el tipo de lugar.';return}
+ if((x==null)!==(y==null)){status.textContent='Completá ambas coordenadas o quitá el marcador.';return}
+ if(old?.map_path&&plan!==old.map_path&&children(old.id).some(a=>a.x!=null)&&!confirm('Los marcadores conservarán sus posiciones relativas. ¿Continuar?'))return
+ busy=true;form.inert=true;status.textContent='Guardando…'
+ try{
+ const details=Object.fromEntries(Object.entries(values).map(([k,i])=>[k,i.value.trim()]).filter(([,v])=>v))
+ const patch={name:name.value.trim(),kind:kind.value.trim(),parent_id:parentId||null,x,y,visibility:vis.value,details,people:attached,images:[],map_path:await upload(plan)}
+ for(let path of photos)patch.images.push(await upload(path))
+ if(currentUser?.id!==user||actor!==user)return
+ let saved
+ if(old)saved=await update(old,patch)
+ else{const {data,error}=await supabaseClient.from('world_places').insert(patch).select('id').single();if(error)throw error;saved=data.id}
+ if(actor!==user)return
+ dirty=false;modal.close();active=saved;filter=scope=term='';await reload();window.scrollTo(0,0)
+ }catch(e){status.textContent=fail(e)}finally{busy=false;form.inert=false}
+ }
+ modal.showModal();name.focus()
+}
+window.addEventListener('beforeunload',e=>{if(modal.open&&(busy||dirty)){e.preventDefault();e.returnValue=true}})
+})()
+
