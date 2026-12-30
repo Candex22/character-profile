@@ -3,6 +3,8 @@
 'use strict'
 const $=id=>document.getElementById(id),root=$('world'),modal=$('world-form'),nav=$('world-nav')
 const types=['Mapa mundial','Plano de existencia','Dimensión','Continente','Imperio','Reino','País','Territorio','Región','Provincia','Isla','Ciudad','Pueblo','Aldea','Castillo','Residencia','Bosque','Montaña','Mar','Océano','Río','Lago','Desierto','Ruinas','Lugar secreto','Santuario','Otro']
+const raceNav=$('race-nav')
+let raceMode=false,races=[],staff=false,admin=false,barWatch=null
 const civNav=$('civ-nav')
 let civ=false
 const polities=['Reino','Imperio','País','Nación','República','Principado','Ducado','Ciudad-estado','Confederación','Tribu','Clan','Civilización','Cultura','Facción']
@@ -41,6 +43,7 @@ function chain(p){
 const trail=p=>chain(p).map(x=>x.name).join(' › ')
 function clearURLs(){urls.forEach(x=>URL.revokeObjectURL(x));urls=[]}
 function leave(){
+ barWatch?.disconnect();raceNav.removeAttribute('aria-current');races=[];staff=admin=raceMode=false
  observer?.disconnect();studio=false;mapId=null;camera=null
  ++ticket;root.hidden=true;root.replaceChildren();nav.removeAttribute('aria-current');civNav.removeAttribute('aria-current');actor=null;places=[];people=[];clearURLs()
  if(modal.open)modal.close()
@@ -49,13 +52,17 @@ for(const k of ['home-btn','home-brand','my-library-btn','logout-btn'])$(k).addE
 new MutationObserver(()=>{if(!root.hidden&&(!currentUser||actor!==currentUser.id||!$('shelves').hidden||!home.hidden))leave()}).observe(root.parentElement,{subtree:true,attributes:true,attributeFilter:['hidden']})
 nav.onclick=$('world-enter').onclick=()=>start(false)
 civNav.onclick=$('civ-enter').onclick=()=>start(true)
+raceNav.onclick=$('race-enter').onclick=()=>start('races')
 function mode(value){
+ raceMode=value==='races'
+ raceNav.removeAttribute('aria-current')
  studio=!value
- civ=value
+ civ=value===true
  root.classList.toggle('civilizations',civ)
  root.setAttribute('aria-label',civ?'Civilizaciones':'Atlas del mundo')
  ;(civ?nav:civNav).removeAttribute('aria-current')
  ;(civ?civNav:nav).setAttribute('aria-current','page')
+ if(raceMode){nav.removeAttribute('aria-current');raceNav.setAttribute('aria-current','page');root.setAttribute('aria-label','Razas')}
  term=filter=scope=''
 }
 function start(value){
@@ -66,11 +73,12 @@ function start(value){
 async function reload(){
  observer?.disconnect()
  const n=++ticket
- root.replaceChildren();el(root,'p',civ?'Cargando civilizaciones…':'Cargando el atlas…','wstatus')
+ root.replaceChildren();el(root,'p',raceMode?'Cargando razas…':civ?'Cargando civilizaciones…':'Cargando el atlas…','wstatus')
  try{
- const [a,b]=await Promise.all([supabaseClient.rpc('world_directory'),cpRead('links')])
+ const [a,b,c,d]=await Promise.all([supabaseClient.rpc('world_directory'),cpRead('links'),supabaseClient.rpc('world_role'),supabaseClient.from('world_races').select('*').order('name')])
  if(n!==ticket||actor!==currentUser?.id)return
- if(a.error||b.error)throw a.error||b.error
+ if(a.error||b.error||c.error||d.error)throw a.error||b.error||c.error||d.error
+ admin=c.data==='Admin';staff=admin||c.data==='Moderador';races=d.data||[]
  places=a.data||[];people=b.data||[]
  paint()
  }catch(e){if(n===ticket){root.replaceChildren();el(root,'p',fail(e),'wstatus');btn(root,'Reintentar',reload)}}
@@ -98,12 +106,17 @@ function cartography(){
 
  const box=el(root,'div',null,'cart'),head=el(box,'div',null,'ctop')
  if(!p)el(head,'strong','Atlas')
- else box.classList.add('immersive')
- btn(head,'‹ Inicio',()=>homeBtn.click(),'cexit')
+ else {
+ box.classList.add('immersive')
+ const header=document.querySelector('.library-bar')
+ const offset=()=>box.style.top=header.getBoundingClientRect().height+'px'
+ barWatch=new ResizeObserver(offset);barWatch.observe(header);offset()
+ }
+
  if(p)select(head,'Mapa actual',maps.map(a=>[a.id,trail(a)]),p.id,showMap)
  btn(head,'Lugares',()=>open())
  if(p)btn(head,'Ver ficha',()=>open(p.id))
- btn(head,'＋ Nuevo mapa',()=>edit(null,null,false,{upload:true}),'addmap')
+ if(staff)btn(head,'＋ Nuevo mapa',()=>edit(null,null,false,{upload:true}),'addmap')
  
  const layout=el(box,'div',null,'clayout')
  const stage=el(layout,'div',null,'cstage'),side=el(layout,'aside',null,'cside')
@@ -111,13 +124,14 @@ function cartography(){
  stage.classList.add('blankmap')
  const intro=el(stage,'div',null,'cintro')
  el(intro,'div',null,'crose')
+ if(!staff){el(intro,'h2','Sin mapas visibles');el(side,'h3','Lugares del Atlas');btn(side,'Explorar lugares',()=>open());return}
  el(intro,'h2','Tu primer mapa')
  el(intro,'p','Subí una imagen para marcar lugares, dibujar rutas y delimitar regiones.')
  btn(intro,'Subir mapa',()=>edit(null,null,false,{upload:true}),'addmap')
  el(intro,'small','JPG, PNG o WebP · Hasta 15 MB')
  el(side,'h3','Lugares del Atlas')
  btn(side,'＋ Nuevo lugar',()=>edit())
- const own=places.filter(a=>mine(a)&&!a.archived)
+ const own=places.filter(a=>!a.archived)
  if(own.length){
  el(side,'p','También podés agregar un mapa a una ficha existente.')
  for(const a of own)btn(side,a.name,()=>edit(a,null,false,{upload:true}),'centry')
@@ -174,7 +188,7 @@ function cartography(){
  }
  box.onkeydown=e=>{if(e.key==='Escape')dismiss()}
  stage.oncontextmenu=e=>{
- if(tool!=='Explorar'||!w||e.target.closest('button,input'))return
+ if(!staff||tool!=='Explorar'||!w||e.target.closest('button,input'))return
  const r=world.getBoundingClientRect()
  const point=[(e.clientX-r.left)*100/r.width,(e.clientY-r.top)*100/r.height]
  if(point.some(n=>n<0||n>100))return
@@ -246,7 +260,7 @@ function cartography(){
  if(!inside.includes(a)){
  pane('index')
  el(panel,'small',a.kind);el(panel,'h3',a.name)
- if(mine(p)){
+ if(staff){
  btn(panel,'Editar',()=>choose(a.kind,null,a))
  btn(panel,'Quitar',()=>{if(confirm('¿Quitar este elemento del mapa?'))persist(p,{details:{...p.details,drawings:data.filter(d=>d!==a)}})})
  }
@@ -266,7 +280,7 @@ function cartography(){
  btn(row,'Ver ficha',()=>open(a.id))
  if(a.map_path)btn(row,'Abrir mapa',()=>showMap(a.id))
  if(isCiv(a))btn(row,'Civilización',()=>switchTo(true,a.id))
- if(mine(a)){
+ if(staff){
  btn(row,'Editar',()=>edit(a,null,false,{returnMap:p.id}))
  btn(row,a.x==null?'Ubicar':'Mover',()=>choose('Lugar',a))
  }
@@ -304,7 +318,7 @@ function cartography(){
  }
  }
  async function persist(record,patch){
- if(busy||!mine(record))return
+ if(busy||!staff)return
  busy=true;box.inert=true
  try{
  await update(record,patch)
@@ -345,7 +359,7 @@ function cartography(){
  }
  side.scrollTop=0;render();state()
  }
- for(const key of ['Explorar','Lugar',...(mine(p)?kinds.slice(1):[])]){
+ for(const key of ['Explorar',...(staff?kinds:[])]){
  const b=btn(tools,key,()=>{if(!points.length||confirm('¿Descartar el trazado actual?'))choose(key)});buttons.set(key,b)
  }
  btn(side,'Cerrar panel',dismiss)
@@ -371,7 +385,7 @@ function cartography(){
  },'centry')
  el(b,'small',a.kind+(pt?'':' · Sin ubicar'))
  }
- if(!list.children.length)el(list,'p',search.value?'Sin resultados.':'Elegí Lugar y tocá el mapa para colocar el primer marcador.')
+ if(!list.children.length)el(list,'p',search.value?'Sin resultados.':!staff?'Sin marcadores visibles.':'Elegí Lugar y tocá el mapa para colocar el primer marcador.')
  }
  search.onfocus=()=>pane('index')
  search.onclick=()=>pane('index')
@@ -380,9 +394,145 @@ function cartography(){
  btn(head,'Capas',()=>pane(box.dataset.pane==='index'?'':'index'),'cindex')
  refresh();choose('Explorar')
 }
+function visibilityField(grid,old){
+ const wrap=el(grid,'div',null,'wfull rvis')
+ const label=el(wrap,'label'),check=el(label,'input')
+ check.type='checkbox';check.checked=['public','og'].includes(old?.visibility||'public')
+ el(label,'span','Visible para lectores')
+ const audience=el(wrap,'label','Quién puede ver la ficha')
+ const options=select(audience,'Visibilidad',[],'',()=>{})
+ function render(){
+ options.replaceChildren()
+ for(const [key,name] of Object.entries(access)){
+ if(['public','og'].includes(key)!==check.checked)continue
+ if(!admin&&(key==='admin'||key==='private'&&old&&!mine(old)))continue
+ options.add(new Option(key==='public'?'Todos los usuarios':name,key))
+ }
+ if([...options.options].some(o=>o.value===old?.visibility))options.value=old.visibility
+ }
+ check.onchange=render;render()
+ return options
+}
+const raceGroups={
+ 'Identidad':['Otros nombres','Clasificación','Origen','Descripción'],
+ 'Biología':['Aspecto','Esperanza de vida','Madurez','Alimentación','Reproducción','Variantes y mestizaje'],
+ 'Herencia y habilidades':['Genética y herencia','Tipos de maná','Afinidades elementales','Habilidades innatas','Resistencias','Debilidades'],
+ 'Sociedad':['Hábitat','Idiomas','Costumbres','Historia']
+}
+function raceView(){
+ const a=races.find(r=>r.id===active&&!r.archived)
+ const hero=el(root,'div',null,'whero'),trail=el(hero,'div',null,'wrow wcrumb')
+ btn(trail,'Inicio',()=>homeBtn.click())
+ if(a)btn(trail,'Razas',()=>open())
+ el(hero,'h1',a?.name||'Razas')
+ el(hero,'p',a?[a.details['Clasificación'],access[a.visibility]].filter(Boolean).join(' · '):'Explorá los pueblos del mundo, su biología, su herencia y sus afinidades.')
+ const actions=el(hero,'div',null,'wrow')
+ if(staff){
+ btn(actions,a?'Editar raza':'＋ Nueva raza',()=>raceEdit(a),'wprimary')
+ if(a)btn(actions,'Archivar',()=>raceArchive(a))
+ }
+ if(a){
+ for(const [title,labels] of Object.entries(raceGroups)){
+ const filled=labels.filter(k=>a.details[k])
+ if(!filled.length)continue
+ el(root,'h2',title)
+ const grid=el(root,'div',null,'wgrid')
+ for(const k of filled){
+ const tile=el(grid,'article',null,a.details[k].length>100||['Descripción','Historia'].includes(k)?'wfull':'')
+ el(tile,'strong',k);el(tile,'p',a.details[k])
+ }
+ }
+ const names=[a.name,...(a.details['Otros nombres']||'').split(/[,;\n]/)].map(s=>norm(s.trim())).filter(Boolean)
+ const linked=places.filter(p=>!p.archived&&String(p.details.Especies||'').split(/[,;\n]/).some(s=>names.includes(norm(s.trim()))))
+ if(linked.length){
+ el(root,'h2','En el Atlas')
+ const links=el(root,'div',null,'wrow')
+ for(const p of linked)btn(links,p.name,()=>switchTo(false,p.id))
+ }
+ if(!Object.keys(a.details).length)el(root,'p','Todavía no se agregaron detalles.','wstatus')
+ return
+ }
+ const bar=el(root,'div',null,'wrow wbar'),q=el(bar,'input')
+ q.type='search';q.placeholder='Buscar por nombre, origen o habilidad';q.setAttribute('aria-label','Buscar razas');q.value=term
+ if(staff)select(bar,'Estado de la raza',[['','Activas'],['bin','Archivadas']],scope,v=>{scope=v;draw()})
+ const area=el(root,'div')
+ function draw(){
+ area.replaceChildren()
+ const rows=races.filter(r=>r.archived===(scope==='bin')&&norm([r.name,...Object.values(r.details)].join(' ')).includes(norm(term)))
+ if(!rows.length){
+ const empty=el(area,'div',null,'wempty')
+ el(empty,'h2',term?'Sin coincidencias':scope==='bin'?'No hay razas archivadas':staff?'Creá la primera raza':'No hay razas visibles')
+ return
+ }
+ const grid=el(area,'div',null,'wcards')
+ for(const r of rows){
+ const card=btn(grid,'',()=>r.archived?raceArchive(r):open(r.id),'wcard')
+ el(el(card,'div',null,'wcover'),'span','✧')
+ const body=el(card,'div',null,'wpad')
+ el(body,'small',r.archived?'Restaurar':r.details['Clasificación']||'Raza')
+ el(body,'strong',r.name);el(body,'span',r.details['Tipos de maná']||r.details.Origen||'Ver ficha →')
+ }
+ }
+ q.oninput=()=>{term=q.value;draw()};draw()
+}
+async function raceWrite(old,patch){
+ if(!staff||busy||actor!==currentUser?.id)return
+ const user=actor;busy=true
+ try{
+ const table=supabaseClient.from('world_races')
+ const query=old?table.update(patch).eq('id',old.id).eq('revision',old.revision):table.insert(patch)
+ const {data,error}=await query.select('id').maybeSingle()
+ if(error)throw error
+ if(!data)throw Error('La ficha cambió o ya no tenés permiso. Volvé a abrir Razas.')
+ if(actor!==user||!raceMode)return
+ dirty=false;if(modal.open)modal.close()
+ active=patch.archived?null:data.id;scope=term='';await reload();window.scrollTo(0,0)
+ }finally{busy=false}
+}
+async function raceArchive(a){
+ if(!staff||!confirm((a.archived?'¿Restaurar ':'¿Archivar ')+a.name+'?'))return
+ try{await raceWrite(a,{archived:!a.archived})}catch(e){showNotification(fail(e),'error')}
+}
+function raceEdit(a){
+ if(!staff||busy)return
+ modal.replaceChildren();dirty=false
+ const form=el(modal,'form'),top=el(form,'div',null,'wrow wtop')
+ el(top,'h2',a?'Editar raza':'Nueva raza')
+ const cancel=()=>{if(!busy&&(!dirty||confirm('¿Descartar los cambios?')))modal.close()}
+ btn(top,'Cerrar',cancel);modal.oncancel=e=>{e.preventDefault();cancel()};modal.onclose=()=>dirty=false
+ form.oninput=form.onchange=()=>dirty=true
+ const first=el(form,'div',null,'wgrid')
+ const name=el(el(first,'label','Nombre','wfull'),'input')
+ name.required=true;name.maxLength=160;name.value=a?.name||''
+ const vis=visibilityField(first,a),inputs={}
+ for(const [title,labels] of Object.entries(raceGroups)){
+ el(form,'h3',title)
+ const grid=el(form,'div',null,'wgrid')
+ for(const k of labels){
+ const wide=['Descripción','Historia','Aspecto','Genética y herencia'].includes(k)
+ const input=el(el(grid,'label',k,wide?'wfull':''),wide||['Reproducción','Variantes y mestizaje','Habilidades innatas','Costumbres'].includes(k)?'textarea':'input')
+ input.value=a?.details[k]||'';inputs[k]=input
+ if(k==='Afinidades elementales')input.placeholder='Elementos separados por comas'
+ }
+ }
+ const err=el(form,'p',null,'werror');err.setAttribute('role','alert')
+ const bottom=el(form,'div',null,'wrow wbottom')
+ btn(bottom,'Cancelar',cancel);el(bottom,'button','Guardar raza','wprimary').type='submit'
+ form.onsubmit=async e=>{
+ e.preventDefault()
+ if(!name.value.trim()){err.textContent='Escribí un nombre.';return}
+ const details={}
+ for(const [k,i] of Object.entries(inputs))if(i.value.trim())details[k]=i.value.trim()
+ form.inert=true
+ try{await raceWrite(a,{name:name.value.trim(),visibility:vis.value,details})}catch(e){err.textContent=fail(e)}finally{form.inert=false}
+ }
+ modal.showModal();modal.scrollTop=0;name.focus()
+}
 function paint(){
+ barWatch?.disconnect()
  observer?.disconnect()
  root.replaceChildren()
+ if(raceMode){raceView();return}
  if(studio&&!civ){cartography();return}
  const p=place(active),hero=el(root,'div',null,'whero')
  const crumb=el(hero,'div',null,'wrow wcrumb')
@@ -394,20 +544,21 @@ function paint(){
  let actions=el(hero,'div',null,'wrow')
  if(civ){
  if(!p){
- btn(actions,'＋ Nueva civilización',()=>edit(),'wprimary')
- btn(actions,'Elegir del Atlas',choosePlace)
+ if(staff)btn(actions,'＋ Nueva civilización',()=>edit(),'wprimary')
+ if(staff)btn(actions,'Elegir del Atlas',choosePlace)
  directory()
  }else{
- if(mine(p))btn(actions,detailed(p)?'Editar civilización':'Completar civilización',()=>edit(p),'wprimary')
+ if(staff)btn(actions,detailed(p)?'Editar civilización':'Completar civilización',()=>edit(p),'wprimary')
+ if(staff)btn(actions,'Archivar',()=>archive(p))
  btn(actions,'Ver en el Atlas',()=>switchTo(false,p.id))
  civilization(p)
  }
  return
  }
  btn(actions,p?.map_path?'Abrir mapa':place(p?.parent_id)?.map_path?'Mapa del territorio':'Mapas',()=>showMap(p?.map_path?p.id:place(p?.parent_id)?.map_path?p.parent_id:mapId))
- btn(actions,p?'＋ Lugar dentro de este territorio':'＋ Nuevo lugar',()=>edit(null,p),'wprimary')
- if(p&&mine(p)){btn(actions,'Editar',()=>edit(p));btn(actions,'Archivar',()=>archive(p))}
- if(p&&(isCiv(p)||mine(p)))btn(actions,isCiv(p)?'Ver civilización':'Detallar como civilización',()=>isCiv(p)?switchTo(true,p.id):editCivilization(p))
+ if(staff)btn(actions,p?'＋ Lugar dentro de este territorio':'＋ Nuevo lugar',()=>edit(null,p),'wprimary')
+ if(p&&staff){btn(actions,'Editar',()=>edit(p));btn(actions,'Archivar',()=>archive(p))}
+ if(p&&(isCiv(p)||staff))btn(actions,isCiv(p)?'Ver civilización':'Detallar como civilización',()=>isCiv(p)?switchTo(true,p.id):editCivilization(p))
  if(p)detail(p);else directory()
 }
 function directory(){
@@ -415,7 +566,7 @@ function directory(){
  const collection=civ?places.filter(isCiv):places
  const typesHere=[...new Set(collection.map(p=>p.kind))].sort()
  select(bar,'Tipo de lugar',[['','Todos los tipos'],...typesHere.map(x=>[x,x])],filter,x=>{filter=x;draw()})
- select(bar,'Colección',civ?[['','Todas'],['own','Mis civilizaciones'],['pending','Por completar'],['done','Detalladas']]:[['','Todos los lugares'],['root','Territorios principales'],['map','Con mapa'],['own','Mis lugares'],['bin','Archivados']],scope,x=>{scope=x;draw()})
+ select(bar,'Colección',civ?[['','Todas'],['own','Mis civilizaciones'],['pending','Por completar'],['done','Detalladas'],...(staff?[[ 'bin','Archivadas']]:[])]:[['','Todos los lugares'],['root','Territorios principales'],['map','Con mapa'],['own','Mis lugares'],...(staff?[[ 'bin','Archivados']]:[])],scope,x=>{scope=x;draw()})
  let area=el(root,'div')
  function draw(){
  area.replaceChildren()
@@ -424,7 +575,8 @@ function directory(){
  norm([trail(p),p.kind,...Object.values(p.details).filter(v=>typeof v==='string'),...p.people.map(a=>person(a.id)?.name)].join(' ')).includes(norm(term)))
  if(!rows.length){
  let empty=el(area,'div',null,'wempty')
- if(civ&&!collection.some(p=>!p.archived)){el(empty,'h2','Tu primera civilización');el(empty,'p','Los reinos e imperios del Atlas aparecen acá automáticamente. También podés elegir otro lugar para detallar su cultura.');btn(empty,'Elegir un lugar del Atlas',choosePlace)}
+ if(!staff&&!collection.length)el(empty,'h2',civ?'Sin civilizaciones visibles':'Sin lugares visibles')
+ else if(civ&&scope!=='bin'&&!collection.some(p=>!p.archived)){el(empty,'h2','Tu primera civilización');el(empty,'p','Los reinos e imperios del Atlas aparecen acá automáticamente. También podés elegir otro lugar para detallar su cultura.');btn(empty,'Elegir un lugar del Atlas',choosePlace)}
  else if(!places.length){el(empty,'h2','¿Por dónde empieza tu mundo?');el(empty,'p','Creá un continente, un reino o un lugar más pequeño. Podés agregar el mapa después.');btn(empty,'Crear el primer lugar',()=>edit())}
  else {el(empty,'h2',civ?'Sin civilizaciones en esta vista':'Sin lugares en esta vista');btn(empty,'Ver todos',()=>{term=scope=filter='';paint()})}
  return
@@ -455,7 +607,7 @@ function choosePlace(){
  el(top,'h2','Elegir del Atlas')
  btn(top,'Cerrar',()=>modal.close())
  const grid=el(modal,'div',null,'wgrid')
- const options=places.filter(p=>!p.archived&&(mine(p)||isCiv(p)))
+ const options=places.filter(p=>!p.archived&&(staff||isCiv(p)))
  if(options.length){
  const picker=select(el(grid,'label','Lugar existente','wfull'),'Lugar existente',options.map(p=>[p.id,trail(p)+' · '+p.kind]),options[0].id,()=>{})
  btn(grid,'Continuar',()=>{
@@ -475,7 +627,7 @@ function civilization(p){
  if(!detailed(p)){
  const empty=el(root,'div',null,'wempty')
  el(empty,'h2','Civilización por completar')
- el(empty,'p',mine(p)?'Usá «Completar civilización» para registrar cómo se gobierna este territorio y cómo vive su gente.':'Todavía no se registraron los detalles de esta civilización.')
+ el(empty,'p',staff?'Usá «Completar civilización» para registrar cómo se gobierna este territorio y cómo vive su gente.':'Todavía no se registraron los detalles de esta civilización.')
  }
  function group(title,labels){
  const filled=labels.filter(k=>p.details[k])
@@ -505,7 +657,7 @@ function detail(p){
  btn(root,'Abrir mapa interactivo',()=>showMap(p.id))
  let board=map(root,p.map_path,p.name)
  for(const a of inside)if(a.x!=null)pin(board,a,()=>open(a.id))
- if(!inside.length)el(root,'p','Agregá un lugar dentro de este territorio para ubicarlo en el mapa.','wcount')
+ if(staff&&!inside.length)el(root,'p','Agregá un lugar dentro de este territorio para ubicarlo en el mapa.','wcount')
  }
  if(p.images.length){
  const gallery=el(root,'div',null,'wrow wphotos')
@@ -541,7 +693,7 @@ function pin(board,a,click){
  return b
 }
 async function archive(p){
- if(busy||!mine(p)||!confirm(p.archived?'¿Restaurar «'+p.name+'»?':'¿Archivar «'+p.name+'»? Sus lugares internos seguirán disponibles. Podés restaurarlo después.'))return
+ if(busy||!staff||!confirm(p.archived?'¿Restaurar «'+p.name+'»?':'¿Archivar «'+p.name+'»? Sus lugares internos seguirán disponibles. Podés restaurarlo después.'))return
  busy=true
  try{await update(p,{archived:!p.archived});active=p.archived?p.id:null;scope='';await reload()}catch(e){showNotification(fail(e),'error')}finally{busy=false}
 }
@@ -551,7 +703,7 @@ async function update(p,patch){
  return data.id
 }
 function edit(old=null,parent=null,asCiv=civ,cart=null){
- if(!actor||busy||old&&!mine(old))return
+ if(!actor||busy||!staff)return
  const user=actor
  modal.replaceChildren();dirty=false
  const form=el(modal,'form'),top=el(form,'div',null,'wrow wtop')
@@ -573,7 +725,7 @@ function edit(old=null,parent=null,asCiv=civ,cart=null){
  let choices=places.filter(a=>!a.archived&&(!old||!chain(a).includes(old))).map(a=>[a.id,trail(a)])
  if(parentId&&!place(parentId))choices.push([parentId,'Territorio no disponible'])
  select(el(grid,'label','Ubicación'),'Territorio mayor',[['','Sin territorio mayor'],...choices],parentId,v=>{parentId=v;x=y=null;locate()})
- let vis=select(el(grid,'label','Visibilidad de esta ficha'),'Visibilidad',Object.entries(access),old?.visibility||'public',()=>{})
+ let vis=visibilityField(grid,old)
  el(grid,'small','Cada lugar tiene su propia privacidad. Si el territorio superior está oculto, se omiten su nombre y la posición del marcador. Se mantienen los permisos de administración.','wfull')
  let locator=el(grid,'div',null,'wfull')
  function locate(){

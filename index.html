@@ -11,7 +11,7 @@
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#261c3c">
     <link rel="stylesheet" href="home.css?v=1">
-    <link rel="stylesheet" href="world.css?v=4">
+    <link rel="stylesheet" href="world.css?v=5">
 </head>
 
 <body>
@@ -31,6 +31,7 @@
                 <button type="button" id="home-btn">Inicio</button>
                 <button type="button" id="world-nav">Atlas</button>
                 <button type="button" id="civ-nav">Civilizaciones</button>
+                <button type="button" id="race-nav">Razas</button>
                 <button type="button" id="my-library-btn">Personajes</button>
                 <button type="button" id="public-libraries-btn" class="hidden">Bibliotecas públicas</button>
                 <button type="button" id="cp-roles" class="hidden">Gestionar roles</button>
@@ -64,6 +65,7 @@
                     <h2>Explorá el mundo</h2>
                     <ul class="home-grid">
                         <li class="world-tile"><button id="world-enter"><i class="fas fa-compass" aria-hidden="true"></i><strong>Atlas ›</strong>Territorios, ciudades y mapas</button></li>
+                        <li class="world-tile"><button id="race-enter"><i class="fas fa-dna" aria-hidden="true"></i><strong>Razas ›</strong>Biología, herencia y maná</button></li>
                         <li><i class="fas fa-book-open" aria-hidden="true"></i><strong>Enciclopedia</strong>Especies, flora y bestiario</li>
                         <li><i class="fas fa-moon" aria-hidden="true"></i><strong>Magia</strong>Maná, hechizos y rituales</li>
                         <li class="world-tile"><button id="civ-enter"><i class="fas fa-landmark" aria-hidden="true"></i><strong>Civilizaciones ›</strong>Reinos, culturas y facciones</button></li>
@@ -1143,7 +1145,7 @@
 <script src="src/atlas.js?v=atlas1"></script>
     <script src="src/main.js?v=atlas1"></script>
     <dialog id="world-form"></dialog>
-    <script src="world.js?v=4"></script>
+    <script src="world.js?v=5"></script>
 </body>
 
 </html>
